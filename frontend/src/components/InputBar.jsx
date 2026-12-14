@@ -4,6 +4,10 @@ import { Paperclip, SendHorizontal, Square, X, FileText, Image as ImageIcon, Upl
 const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
 const MAX_ATTACHMENTS = 5;
 const MAX_INPUT_HEIGHT = 160;
+const SLASH_COMMANDS = [
+  { command: "/calc", description: "Calculate an expression", example: "/calc (2400*0.85)*1.05" },
+  { command: "/time", description: "Get the current time", example: "/time [timezone]" },
+];
 const ALLOWED_EXTENSIONS = new Set([
   ".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp",
   ".pdf", ".docx", ".txt", ".md", ".py", ".js", ".json", ".csv", ".html", ".css",
@@ -33,8 +37,16 @@ function InputBar({
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   const [dragging, setDragging] = useState(false);
+  const [activeCommandIndex, setActiveCommandIndex] = useState(0);
+  const [commandSuggestionsDismissed, setCommandSuggestionsDismissed] = useState(false);
 
   const canSend = !loading && !locked && (input.trim() !== "" || attachments.length > 0);
+  const commandMatch = input.match(/^\s*\/([^\s]*)$/);
+  const commandSuggestions = commandMatch
+    ? SLASH_COMMANDS.filter(({ command }) => command.slice(1).startsWith(commandMatch[1].toLowerCase()))
+    : [];
+  const showCommandSuggestions = !loading && !locked && !commandSuggestionsDismissed && commandSuggestions.length > 0;
+  const selectedCommandIndex = Math.min(activeCommandIndex, commandSuggestions.length - 1);
 
   // Grow the textarea with its content, up to a maximum height.
   useEffect(() => {
@@ -76,7 +88,38 @@ function InputBar({
     onAttachmentError("");
   };
 
+  const selectCommand = (command) => {
+    const nextInput = `${command} `;
+    onChange(nextInput);
+    setActiveCommandIndex(0);
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(nextInput.length, nextInput.length);
+    });
+  };
+
   const handleKeyDown = (e) => {
+    if (showCommandSuggestions && e.key === "ArrowDown") {
+      e.preventDefault();
+      setActiveCommandIndex((index) => (index + 1) % commandSuggestions.length);
+      return;
+    }
+    if (showCommandSuggestions && e.key === "ArrowUp") {
+      e.preventDefault();
+      setActiveCommandIndex((index) => (index - 1 + commandSuggestions.length) % commandSuggestions.length);
+      return;
+    }
+    if (showCommandSuggestions && ((e.key === "Tab" && !e.shiftKey) || (e.key === "Enter" && !e.shiftKey))) {
+      e.preventDefault();
+      selectCommand(commandSuggestions[selectedCommandIndex].command);
+      return;
+    }
+    if (showCommandSuggestions && e.key === "Escape") {
+      e.preventDefault();
+      setCommandSuggestionsDismissed(true);
+      return;
+    }
+
     // Enter sends; Shift+Enter adds a new line; ignore Enter while an IME is composing.
     if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -116,6 +159,43 @@ function InputBar({
           : "border-slate-900 bg-slate-900 hover:bg-slate-950"
       }`}
     >
+      {showCommandSuggestions && (
+        <div
+          id="slash-command-options"
+          role="listbox"
+          aria-label="Slash commands"
+          className="absolute bottom-full left-12 z-30 mb-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-xl border border-slate-700 bg-slate-950/95 p-1.5 shadow-2xl shadow-black/40 backdrop-blur-xl"
+        >
+          <p className="px-2.5 pb-1.5 pt-1 text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
+            Commands
+          </p>
+          {commandSuggestions.map(({ command, description, example }, index) => (
+            <button
+              key={command}
+              id={`slash-command-${command.slice(1)}`}
+              type="button"
+              role="option"
+              aria-selected={index === selectedCommandIndex}
+              onMouseEnter={() => setActiveCommandIndex(index)}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => selectCommand(command)}
+              className={`flex w-full flex-col items-start gap-0.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                index === selectedCommandIndex ? "bg-slate-800 text-white" : "text-zinc-300 hover:bg-slate-800/70"
+              }`}
+            >
+              <span className="flex items-center gap-2 text-sm">
+                <span className="font-mono font-semibold text-cyan-300">{command}</span>
+                <span className="text-xs text-zinc-400">{description}</span>
+              </span>
+              <span className="pl-0.5 font-mono text-[11px] text-zinc-500">{example}</span>
+            </button>
+          ))}
+          <p className="px-2.5 pb-1 pt-1.5 text-[10px] text-zinc-500">
+            Use ↑↓ to navigate · Enter to insert · Esc to close
+          </p>
+        </div>
+      )}
+
       {dragging && (
         <div
           aria-hidden="true"
@@ -184,12 +264,21 @@ function InputBar({
           ref={textareaRef}
           rows={1}
           value={input}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            onChange(e.target.value);
+            setActiveCommandIndex(0);
+            setCommandSuggestionsDismissed(false);
+          }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
           disabled={loading || locked}
           placeholder={locked ? "Chat limit reached — continue in a new chat." : "Ask anything..."}
           aria-label="Message"
+          aria-expanded={showCommandSuggestions}
+          aria-controls={showCommandSuggestions ? "slash-command-options" : undefined}
+          aria-activedescendant={
+            showCommandSuggestions ? `slash-command-${commandSuggestions[selectedCommandIndex].command.slice(1)}` : undefined
+          }
           autoFocus
           className="min-w-0 flex-1 resize-none self-center bg-transparent py-2 text-sm leading-5 text-white outline-none placeholder:text-zinc-500"
         />

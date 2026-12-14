@@ -3,12 +3,14 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse,Response
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel,Field,ValidationError
-import asyncio,json,logging,os,uvicorn
+import asyncio,json,logging,os,time,uvicorn
+from collections import defaultdict,deque
 from db import users_collection,files_collection,load_file,show_files,delete_file,file_name,save_file
 from urllib.parse import quote
 from doc_agent import MIME
 from general import M_CODER,M_MATH,M_MERGER,M_RESEARCH,M_ROUTER,M_WRITER,Message,orchestrate,read_file_content,DEFAULT_MODELS,installed_models,norm_model,summarize_conversation
 from doc_agent import build_document,detect_format
+from tool_router import run_command
 from security import Token,UserSignup,authenticate_user,create_access_token,get_password_hash,get_current_active_user,User
 from datetime import timedelta
 from typing import List,Annotated
@@ -138,6 +140,19 @@ async def chat(message:str=Form(...),history:str=Form("[]"),files:List[UploadFil
     prompt=message.strip() or "Analyze the attached file(s)."
     user_doc=users_collection.find_one({"username":current_user.username},{"models":1,"model_keys":1}) or {}
     return StreamingResponse(orchestrate(prompt,history_messages,image_data or None,file_context,current_user.system_prompt,current_user.username,user_doc.get("models") or None,user_doc.get("model_keys") or None),media_type="text/event-stream")
+
+class CommandRequest(BaseModel):
+    text:str=Field(...,min_length=1,max_length=500)
+
+tool_requests=defaultdict(deque)
+
+@app.post("/tools/command")
+async def tool_command(data:CommandRequest,current_user:Annotated[User,Depends(get_current_active_user)]):
+    now,recent=time.monotonic(),tool_requests[current_user.username]
+    while recent and now-recent[0]>=60: recent.popleft()
+    if len(recent)>=20: raise HTTPException(429,"Too many tool calls, slow down.")
+    recent.append(now)
+    return {"command":await run_command(data.text)}
 
 @app.post("/documents")
 async def create_document(data:DocumentRequest,current_user:Annotated[User,Depends(get_current_active_user)]):
