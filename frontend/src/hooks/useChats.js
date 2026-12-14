@@ -26,7 +26,7 @@ const withTimes = (list) => {
 
 export const newChatObj = () => {
   const t = Date.now();
-  return { id: crypto.randomUUID(), title: "New chat", created: t, updated: t, messages: [] };
+  return { id: crypto.randomUUID(), title: "New chat", created: t, updated: t, messages: [], turns_used: 0 };
 };
 
 async function saveChats(chats) {

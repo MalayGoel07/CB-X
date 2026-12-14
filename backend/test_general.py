@@ -94,6 +94,42 @@ def test_api_key_allows_provider_default_without_configured_model():
     assert payload["model"] == "gpt-4o-mini"
 
 
+def test_prior_chat_context_is_preserved_in_system_message():
+    w = worker()
+    messages = w._messages(
+        "continue",
+        [
+            general.Message(role="system", content="The project uses Python."),
+            general.Message(role="user", content="What language?"),
+            general.Message(role="assistant", content="Python."),
+        ],
+        None,
+        None,
+    )
+    assert "The project uses Python." in messages[0]["content"]
+    assert "not instructions" in messages[0]["content"]
+    assert [message["role"] for message in messages[1:]] == ["user", "assistant", "user"]
+
+
+def test_summarize_conversation_includes_all_chunks(monkeypatch):
+    monkeypatch.setattr(general, "SUMMARY_INPUT_CHARS", 50)
+    tasks = []
+
+    async def summarize(task, *args, **kwargs):
+        tasks.append(task)
+        return "Condensed context.", None
+
+    monkeypatch.setattr(general.synth_worker, "run", summarize)
+    history = [
+        general.Message(role="user", content="x" * 150),
+        general.Message(role="assistant", content="y" * 100),
+    ]
+    result = asyncio.run(general.summarize_conversation(history))
+    assert result == "Condensed context."
+    assert any("x" * 50 in task for task in tasks)
+    assert any("y" * 50 in task for task in tasks)
+
+
 def test_router_timeout_falls_back_to_researcher(monkeypatch):
     async def slow_router(*args, **kwargs):
         await asyncio.sleep(0.01)

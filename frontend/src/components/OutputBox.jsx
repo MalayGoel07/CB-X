@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowLeft, Check, Copy, Download, FileText, Loader2, RotateCw, Sparkles, Image as ImageIcon, Paperclip } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, FileText, Loader2, RotateCw, Sparkles, Image as ImageIcon, Paperclip } from "lucide-react";
 
 const MESSAGES = [
   "The One Piece is Real!", "Work Hard bud!", "Need Help?",
@@ -170,6 +170,7 @@ const Greeting = ({ text }) => (
 function OutputBox({
   output, tokenCount, onSend, loading, elapsedMs, conversation, conversationTitle,
   onBackToChats, pendingPrompt, pendingAttachments = [], files = [], apiBase = "",
+  chatLimitReached = false, onContinueInNewChat, continuingChat = false, continueError = "",
 }) {
   const [copied, copy] = useCopy(output);
   const [msgIndex, setMsgIndex] = useState(() => Math.floor(Math.random() * MESSAGES.length));
@@ -197,7 +198,8 @@ function OutputBox({
   };
 
   const wordCount = output ? output.trim().split(/\s+/).length : 0;
-  const last = conversation?.[conversation.length - 1];
+  const visibleConversation = conversation?.filter((message) => message.role !== "system");
+  const last = visibleConversation?.[visibleConversation.length - 1];
   const showStreamingReply = output && (loading || last?.content !== output);
   const reply = (props) => <AssistantMessage apiBase={apiBase} {...props} />;
 
@@ -212,7 +214,7 @@ function OutputBox({
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-800 px-4 py-2">
           {conversation ? (
             <div className="flex min-w-0 items-center gap-3">
-              <button onClick={onBackToChats} className={`inline-flex shrink-0 items-center gap-1 rounded text-xs text-cyan-300 transition-colors hover:text-cyan-200 ${focusRing}`}>
+              <button onClick={onBackToChats} disabled={continuingChat} className={`inline-flex shrink-0 items-center gap-1 rounded text-xs text-cyan-300 transition-colors hover:text-cyan-200 disabled:opacity-50 ${focusRing}`}>
                 <ArrowLeft className={ico} aria-hidden="true" />Back
               </button>
               <span className="truncate text-sm font-medium text-zinc-200">{conversationTitle || "Chat"}</span>
@@ -224,7 +226,7 @@ function OutputBox({
               <button onClick={copy} className={barButton(copied, "border-green-400 text-green-400")}>
                 <CopyIcon copied={copied} />{copied ? "Copied" : "Copy"}
               </button>
-              <button onClick={onSend} disabled={loading} className={barButton(loading, "border-green-400 text-green-400")}>
+              <button onClick={onSend} disabled={loading || continuingChat} className={barButton(loading || continuingChat, "border-green-400 text-green-400")}>
                 {loading
                   ? <Loader2 className={`${ico} animate-spin motion-reduce:animate-none`} aria-hidden="true" />
                   : <RotateCw className={ico} aria-hidden="true" />}
@@ -235,13 +237,33 @@ function OutputBox({
         </div>
       )}
 
+      {chatLimitReached && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-zinc-800 bg-slate-950/60 px-4 py-3">
+          <div>
+            <p className="text-sm font-medium text-zinc-200">This chat has reached its 30-exchange limit.</p>
+            <p className="mt-0.5 text-xs text-zinc-400">Continue in a new chat with a summary and the recent messages.</p>
+            {continueError && <p role="alert" className="mt-1 text-xs text-red-400">{continueError}</p>}
+          </div>
+          <button
+            type="button"
+            onClick={onContinueInNewChat}
+            disabled={continuingChat}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-lg bg-slate-600 px-3 py-2 text-xs font-medium text-white transition-colors hover:bg-slate-500 disabled:cursor-wait disabled:opacity-60 ${focusRing}`}
+          >
+            {continuingChat
+              ? <><Loader2 className={`${ico} animate-spin`} aria-hidden="true" />Summarizing…</>
+              : <>Continue in new chat<ArrowRight className={ico} aria-hidden="true" /></>}
+          </button>
+        </div>
+      )}
+
       <div ref={scrollRef} onScroll={handleScroll} aria-busy={loading} className="min-h-0 flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-zinc-700">
         {conversation ? (
           <div className="mx-auto flex max-w-5xl flex-col gap-5">
-            {conversation.length === 0 && !pendingPrompt && (
+            {visibleConversation.length === 0 && !pendingPrompt && (
               <p className="py-10 text-center text-sm text-zinc-500">This chat is empty. Ask something below.</p>
             )}
-            {conversation.map((m, i) => m.role === "user"
+            {visibleConversation.map((m, i) => m.role === "user"
               ? <UserMessage key={`${m.role}-${i}`} content={m.content} attachments={m.attachments} />
               : <div key={`${m.role}-${i}`}>{reply({ content: m.content, tokenCount: m.token_count, files: m.files })}</div>)}
             {pendingPrompt && <UserMessage content={pendingPrompt} attachments={pendingAttachments} />}

@@ -7,7 +7,7 @@ import asyncio,json,os,uvicorn
 from db import users_collection,files_collection,load_file,show_files,delete_file,file_name,save_file
 from urllib.parse import quote
 from doc_agent import MIME
-from general import M_CODER,M_MATH,M_MERGER,M_RESEARCH,M_ROUTER,M_WRITER,Message,orchestrate,read_file_content,DEFAULT_MODELS,installed_models,norm_model
+from general import M_CODER,M_MATH,M_MERGER,M_RESEARCH,M_ROUTER,M_WRITER,Message,orchestrate,read_file_content,DEFAULT_MODELS,installed_models,norm_model,summarize_conversation
 from doc_agent import build_document,detect_format
 from security import Token,UserSignup,authenticate_user,create_access_token,get_password_hash,get_current_active_user,User
 from datetime import timedelta
@@ -46,9 +46,13 @@ class ChatSession(BaseModel):
     id:str
     title:str
     messages:List[Message]=Field(default_factory=list)
+    turns_used:int|None=Field(default=None,ge=0)
 
 class ChatsUpdate(BaseModel):
     chats:List[ChatSession]
+
+class ChatSummaryRequest(BaseModel):
+    messages:List[Message]=Field(...,min_length=1,max_length=512)
 
 class DocumentRequest(BaseModel):
     message:str=Field(...,min_length=1)
@@ -171,6 +175,15 @@ async def complete_tutorial(current_user:Annotated[User,Depends(get_current_acti
 async def save_chats(data:ChatsUpdate,current_user:Annotated[User,Depends(get_current_active_user)]):
     users_collection.update_one({"username":current_user.username},{"$set":{"chats":[chat.model_dump(exclude_none=True) for chat in data.chats]}})
     return {"message":"Chats saved"}
+
+@app.post("/chats/summarize")
+async def summarize_chat(data:ChatSummaryRequest,current_user:Annotated[User,Depends(get_current_active_user)]):
+    user_doc=users_collection.find_one({"username":current_user.username},{"models":1,"model_keys":1}) or {}
+    try:
+        summary=await summarize_conversation(data.messages,user_doc.get("models") or None,user_doc.get("model_keys") or None)
+    except ValueError as error:
+        raise HTTPException(503,str(error)) from error
+    return {"summary":summary}
 
 @app.get("/files")
 async def show_user_files(current_user:Annotated[User,Depends(get_current_active_user)]):

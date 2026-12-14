@@ -28,12 +28,13 @@ function InputBar({
   onAttachmentError,
   executionMode,
   onExecutionModeChange,
+  locked = false,
 }) {
   const fileInputRef = useRef(null);
   const textareaRef = useRef(null);
   const [dragging, setDragging] = useState(false);
 
-  const canSend = !loading && (input.trim() !== "" || attachments.length > 0);
+  const canSend = !loading && !locked && (input.trim() !== "" || attachments.length > 0);
 
   // Grow the textarea with its content, up to a maximum height.
   useEffect(() => {
@@ -44,7 +45,7 @@ function InputBar({
   }, [input]);
 
   const processFiles = (selectedFiles) => {
-    if (loading || selectedFiles.length === 0) return;
+    if (loading || locked || selectedFiles.length === 0) return;
     onAttachmentError("");
 
     const unsupported = selectedFiles.find((file) => !ALLOWED_EXTENSIONS.has(getExtension(file.name)));
@@ -102,7 +103,7 @@ function InputBar({
       data-tour="input"
       onDragOver={(e) => {
         e.preventDefault();
-        if (!loading) setDragging(true);
+        if (!loading && !locked) setDragging(true);
       }}
       onDragLeave={(e) => {
         // Ignore leave events fired when moving over a child element.
@@ -139,7 +140,7 @@ function InputBar({
                 <button
                   type="button"
                   onClick={() => removeFile(index)}
-                  disabled={loading}
+                  disabled={loading || locked}
                   aria-label={`Remove ${file.name}`}
                   className={`flex h-5 w-5 items-center justify-center rounded text-zinc-400 transition-colors hover:text-red-400 disabled:opacity-40 ${focusRing}`}
                 >
@@ -164,14 +165,14 @@ function InputBar({
           multiple
           accept="image/*,.pdf,.docx,.txt,.md,.py,.js,.json,.csv,.html,.css"
           onChange={handleFileInput}
-          disabled={loading}
+          disabled={loading || locked}
           className="hidden"
           tabIndex={-1}
         />
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={loading}
+          disabled={loading || locked}
           aria-label="Attach images or files"
           title="Attach images or files (or drop them here)"
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-zinc-300 transition-colors hover:border-cyan-500 hover:text-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
@@ -186,7 +187,8 @@ function InputBar({
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          placeholder="Ask anything..."
+          disabled={loading || locked}
+          placeholder={locked ? "Chat limit reached — continue in a new chat." : "Ask anything..."}
           aria-label="Message"
           autoFocus
           className="min-w-0 flex-1 resize-none self-center bg-transparent py-2 text-sm leading-5 text-white outline-none placeholder:text-zinc-500"
@@ -196,7 +198,7 @@ function InputBar({
           data-tour="mode"
           value={executionMode}
           onChange={(e) => onExecutionModeChange(e.target.value)}
-          disabled={loading}
+          disabled={loading || locked}
           aria-label="Choose model source"
           title="Run the workers on the cloud API or on your own Ollama"
           className={`h-9 shrink-0 rounded-lg border border-zinc-700 bg-slate-950 px-2 text-xs text-zinc-300 outline-none focus:border-cyan-500 disabled:opacity-40 ${focusRing}`}
