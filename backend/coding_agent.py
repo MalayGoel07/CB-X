@@ -1,9 +1,10 @@
-import ast, asyncio, io, os, re, shutil, subprocess, sys, tempfile, time, tokenize
+import ast, asyncio, io, logging, os, re, shutil, subprocess, sys, tempfile, time, tokenize
 from pathlib import Path
 from typing import AsyncIterator, Awaitable, Callable, Optional
 
 Ask = Callable[..., Awaitable[str]]
 env = os.getenv
+logger = logging.getLogger(__name__)
 
 NUM_CTX = int(env("NUM_CTX", "8192"))                     # use 12288 for the agent if your VRAM allows
 BUDGETS = {"dsa": int(env("DSA_SECONDS", "600")), "web": int(env("WEB_SECONDS", "2400"))}
@@ -309,21 +310,35 @@ async def web_checks(d: Path) -> tuple[list[str], list[str]]:
     """Cheap checks first; the browser check only runs once those pass."""
     errs, notes = [], []
     html, js = (d / "index.html").read_text(encoding="utf-8"), (d / "script.js").read_text(encoding="utf-8")
+    logger.info("Web check: script.js syntax")
     if not js.strip():
         errs.append("script.js is empty")
+        logger.warning("Web check failed: script.js is empty")
     elif shutil.which("node"):
         code, out = await run_cmd(["node", "--check", "script.js"], d, 15)
         if code != 0:
             errs.append(f"node --check script.js failed:\n{out}")
+            logger.warning("Web check failed: script.js syntax (exit_code=%d)", code)
+        else:
+            logger.info("Web check passed: script.js syntax")
     else:
         notes.append("syntax check skipped (node not found)")
+        logger.info("Web check skipped: script.js syntax (node not found)")
     if miss := missing_ids(html, js):
         errs.append(f"script.js uses ids that are not in index.html: {', '.join(miss)}. "
                     f"ids in index.html: {', '.join(sorted(html_ids(html)))}")
+        logger.warning("Web check failed: missing HTML ids %s", ", ".join(miss))
+    else:
+        logger.info("Web check passed: script.js references existing HTML ids")
     if not errs:
+        logger.info("Web check: browser")
         berrs, note = await browser_check(d)
         errs += berrs
         notes.append(note)
+        if berrs:
+            logger.warning("Web browser check failed (%d issue(s))", len(berrs))
+        else:
+            logger.info("Web browser check finished: %s", note)
     return errs, notes
 
 
@@ -334,23 +349,34 @@ class CodingAgent:
 
     async def _call(self, dl: Deadline, system: str, prompt: str, mode: str, num_predict: int) -> Optional[str]:
         if dl.expired():
+            logger.warning("Model call skipped: deadline expired (mode=%s)", mode)
             return None
+        logger.info("Model call started (mode=%s, num_predict=%d)", mode, num_predict)
         try:
-            return await asyncio.wait_for(self.ask(system, prompt, mode=mode, num_predict=num_predict), dl.left())
+            reply = await asyncio.wait_for(self.ask(system, prompt, mode=mode, num_predict=num_predict), dl.left())
         except asyncio.TimeoutError:
+            logger.warning("Model call timed out (mode=%s)", mode)
             return None
+        logger.info("Model call completed (mode=%s, response_chars=%d)", mode, len(reply or ""))
+        return reply
 
     async def _code(self, dl, prompt, name, mode, num_predict) -> Optional[str]:
         """Two tries (the retry is non-thinking, since thinking can eat the whole token budget).
         A reply that is not valid Python counts as a miss; the last such reply is still returned for the fix loop."""
         last = None
-        for m in (mode, "fast"):
+        for attempt, m in enumerate((mode, "fast"), start=1):
+            logger.info("Generating %s (try %d/2, mode=%s)", name, attempt, m)
             code = extract_one(await self._call(dl, CODE_SYS, prompt, m, num_predict) or "", name)
             if not code:
+                logger.warning("No usable code block returned for %s (try %d/2)", name, attempt)
                 continue
             if not name.endswith(".py") or precheck({name: code}) is None:
+                logger.info("Generated %s successfully (%d characters)", name, len(code))
                 return code
+            logger.warning("Generated %s has invalid Python syntax (try %d/2)", name, attempt)
             last = code
+        if last:
+            logger.warning("Returning last syntactically invalid response for %s to the fix loop", name)
         return last
 
     async def classify(self, task: str) -> str:
@@ -366,11 +392,16 @@ class CodingAgent:
 
     async def run(self, task: str) -> AsyncIterator[tuple[str, str]]:
         """Yields ("status", text) while working, then ("final", text). ("fallback", "") = not my job."""
+        logger.info("Coding agent received request (%d characters)", len(task))
         tier = await self.classify(task)
+        logger.info("Coding agent classified request as %s", tier)
         if tier == "snippet":
+            logger.info("Coding agent handing off snippet request")
             yield "fallback", ""
             return
         dl = Deadline(BUDGETS[tier])
+        logger.info("Starting %s workflow (time_budget_seconds=%d, fix_rounds=%d)",
+                    tier, BUDGETS[tier], FIX_ROUNDS)
         yield "status", f"{tier} task, time budget {BUDGETS[tier] // 60} min"
         async for item in (self._dsa if tier == "dsa" else self._web)(task, dl):
             yield item
@@ -391,28 +422,39 @@ class CodingAgent:
 
     # ----- DSA tier -----
     async def _dsa(self, task: str, dl: Deadline):
+        logger.info("DSA step: generating solution.py")
         yield "status", "writing the solution (thinking)..."
         sol = await self._code(dl, p_solution(task), "solution.py", "think", 3000)
         if not sol:
+            logger.error("DSA step failed: could not generate solution.py")
             yield "final", "Could not get solution.py (empty or cut-off reply twice; thinking may have used the whole token budget)."
             return
 
         if err := validate_solution_api(sol):
+            logger.warning("DSA step: solution.py API invalid: %s", err)
             yield "status", f"solution API error: {err}"
             fixed = extract_one(await self._call(dl, CODE_SYS, p_solution_fix(task, sol, err), "think", 3000) or "",
                                 "solution.py")
             if fixed and not validate_solution_api(fixed):    # never replace with something still invalid
                 sol = fixed
+                logger.info("DSA step: solution.py API repaired")
+            else:
+                logger.warning("DSA step: API repair did not produce a valid solution.py")
 
         m = re.search(r"^def solve\([^\n]*\)[^\n]*:", sol, re.M)
         signature = m.group(0) if m else "def solve(...):"
+        logger.info("DSA step: generating brute.py and gen.py (signature=%s)", signature)
         yield "status", "writing an independent brute force and input generator..."
         files = {"solution.py": sol}
         for name, prompt in (("brute.py", p_brute(task, signature)),
                              ("gen.py", p_gen(task, signature, solve_params(sol)))):
             if code := await self._code(dl, prompt, name, "fast", 2500):
                 files[name] = strip_comments(code)
+                logger.info("DSA file ready: %s (%d characters)", name, len(files[name]))
+            else:
+                logger.error("DSA file generation failed: %s", name)
         if len(files) < 3:
+            logger.error("DSA check skipped: missing files %s", ", ".join(sorted(DSA_FILES - files.keys())))
             yield "final", f"Solution written but could not build {' and '.join(sorted(DSA_FILES - files.keys()))} for the brute-force check.\n\n{block('solution.py', sol, 'python')}"
             return
 
@@ -420,64 +462,96 @@ class CodingAgent:
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             (d / "harness.py").write_text(HARNESS, encoding="utf-8")
+            logger.info("DSA check: prepared harness.py")
             for attempt in range(1, FIX_ROUNDS + 2):
                 for name, body in files.items():
                     (d / name).write_text(body, encoding="utf-8")
+                    logger.info("DSA check attempt %d: wrote %s (%d characters)",
+                                attempt, name, len(body))
                 bad = [n for n, b in files.items() if UNSAFE.search(b)]
                 if err := precheck(files):
                     code, out = 1, err
+                    logger.warning("DSA check attempt %d: Python syntax failed: %s", attempt, err)
                 elif bad:
                     code, out = 1, f"forbidden import or call (os/subprocess/open/eval/...) in: {', '.join(bad)}"
+                    logger.warning("DSA check attempt %d: blocked unsafe code in %s", attempt, ", ".join(bad))
                 else:
+                    logger.info("DSA check attempt %d: running harness (300 generated inputs)", attempt)
                     code, out = await run_cmd([sys.executable, "harness.py", "300"], d, min(60, max(5, dl.left())))
                 last = out
                 if code == 0:
                     passed = True
+                    logger.info("DSA check attempt %d passed: implementations agree", attempt)
                     break
+                logger.warning("DSA check attempt %d failed (exit_code=%d): %s",
+                               attempt, code, out.strip().splitlines()[0] if out.strip() else "no output")
                 yield "status", f"attempt {attempt}: {out.strip().splitlines()[0] if out.strip() else 'failed'}"
                 if attempt > FIX_ROUNDS or dl.expired():
+                    logger.warning("DSA repair stopped (attempt=%d, fix_rounds=%d, deadline_expired=%s)",
+                                   attempt, FIX_ROUNDS, dl.expired())
                     break
                 yield "status", "asking the model to fix it..."
+                logger.info("DSA repair round %d/%d: requesting file fixes", attempt, FIX_ROUNDS)
                 prompt, only, mode, npred = await self._dsa_fix_plan(dl, task, files, out)
+                if only:
+                    logger.info("DSA repair target selected: %s", only)
                 reply = await self._call(dl, CODE_SYS, prompt, mode, npred)
                 if reply is None:
+                    logger.warning("DSA repair stopped: model returned no response")
                     break
                 fixed = parse_files(reply, {only} if only else DSA_FILES)
                 if not fixed and (c := extract_one(reply, only or "solution.py")):
                     fixed = {only or "solution.py": c}
                 if not fixed:
+                    logger.warning("DSA repair stopped: response contained no recognized files")
                     break
+                for name, body in fixed.items():
+                    logger.info("DSA repair returned %s (%d characters)", name, len(body))
                 files.update({n: strip_comments(b) if n != "solution.py" else b for n, b in fixed.items()})
 
         note = ("Matched an independent brute-force version on 300 random inputs "
                 "(this shows the two agree, not that both are right)." if passed
                 else f"NOT fully verified. Last check output:\n{clip(last, 600)}")
+        logger.info("DSA workflow finished (verified=%s)", passed)
         yield "final", f"{note}\n\n{TICKS}python\n{files['solution.py'].rstrip()}\n{TICKS}"
 
     # ----- web tier -----
     async def _web(self, task: str, dl: Deadline):
+        logger.info("Web step: planning app contract")
         yield "status", "planning (ids, classes, functions)..."
         contract = await self._call(dl, PLAN_SYS, p_plan(task), "think", 3000)
         if not contract:
+            logger.error("Web step failed: no app contract returned")
             yield "final", "Could not produce a plan before the time budget ran out."
             return
         contract = clip(contract.strip(), 2500)
 
+        logger.info("Web step: generating index.html")
         yield "status", "writing index.html..."
         html = await self._code(dl, p_html(task, contract), "index.html", "fast", 3500)
         if not html:
+            logger.error("Web step failed: could not generate index.html")
             yield "final", "Could not get index.html from the model."
             return
         html = ensure_links(html)
         room = room_chars(5000)
 
+        logger.info("Web step: generating style.css")
         yield "status", "writing style.css..."
-        css = await self._code(dl, p_css(task, contract, clip(html, room // 2)), "style.css", "fast", 3000) or "/* empty */\n"
+        css = await self._code(dl, p_css(task, contract, clip(html, room // 2)), "style.css", "fast", 3000)
+        if css is None:
+            css = "/* empty */\n"
+            logger.warning("Web file generation failed: style.css; using empty fallback")
+        else:
+            logger.info("Web file ready: style.css (%d characters)", len(css))
+        logger.info("Web step: generating script.js")
         yield "status", "writing script.js (thinking)..."
         js = await self._code(dl, p_js(task, contract, clip(html, room // 2)), "script.js", "think", 5000)
         if not js:
+            logger.error("Web step failed: could not generate script.js")
             yield "final", "Could not get script.js (empty or cut-off reply twice; thinking may have used the whole token budget)."
             return
+        logger.info("Web file ready: script.js (%d characters)", len(js))
 
         files = {"index.html": html, "style.css": css, "script.js": js}
         passed, errors, notes, seen = False, "", [], []
@@ -486,25 +560,39 @@ class CodingAgent:
             for attempt in range(1, FIX_ROUNDS + 2):
                 for name, body in files.items():
                     (d / name).write_text(body, encoding="utf-8")
+                    logger.info("Web check attempt %d: wrote %s (%d characters)",
+                                attempt, name, len(body))
                 errs, notes = await web_checks(d)
                 if not errs:
                     passed = True
+                    logger.info("Web check attempt %d passed", attempt)
                     break
                 errors = "\n".join(errs)
+                logger.warning("Web check attempt %d failed (%d issue(s))", attempt, len(errs))
                 yield "status", f"attempt {attempt}: {' '.join(errs[0].split())[-140:]}"
                 if attempt > FIX_ROUNDS or dl.expired() or errors in seen:
+                    logger.warning("Web repair stopped (attempt=%d, fix_rounds=%d, deadline_expired=%s, repeated_errors=%s)",
+                                   attempt, FIX_ROUNDS, dl.expired(), errors in seen)
                     break
                 seen.append(errors)
                 yield "status", "asking the model to fix it (thinking)..."
+                logger.info("Web repair round %d/%d: requesting file fixes", attempt, FIX_ROUNDS)
                 reply = await self._call(dl, CODE_SYS, p_web_fix(task, contract, files, errors, room_chars(5000)),
                                          "think", 5000)
-                if reply is None or not (fixed := parse_files(reply, WEB_FILES)):
+                if reply is None:
+                    logger.warning("Web repair stopped: model returned no response")
                     break
+                if not (fixed := parse_files(reply, WEB_FILES)):
+                    logger.warning("Web repair stopped: response contained no recognized files")
+                    break
+                for name, body in fixed.items():
+                    logger.info("Web repair returned %s (%d characters)", name, len(body))
                 files.update(fixed)
                 files["index.html"] = ensure_links(files["index.html"])
 
         status = (f"Checks passed ({'; '.join(notes)})." if passed
                   else f"NOT fully verified. Last problems:\n{clip(errors, 700)}")
+        logger.info("Web workflow finished (verified=%s)", passed)
         blocks = "\n\n".join(f"### {n}\n{TICKS}{LANGS[n]}\n{files[n].rstrip()}\n{TICKS}" for n in LANGS)
         yield "final", f"{status}\n\n{blocks}"
 
@@ -526,4 +614,5 @@ async def _cli():
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     asyncio.run(_cli())

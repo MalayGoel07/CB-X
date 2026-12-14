@@ -1,8 +1,10 @@
-import os, re, uuid
+import logging, os, re, uuid
 from io import BytesIO
 from pathlib import Path
 from typing import Optional
 from xml.sax.saxutils import escape
+
+logger = logging.getLogger(__name__)
 
 MIME = {
     "pdf": "application/pdf",
@@ -18,10 +20,13 @@ _FORMATS = {"pdf":  r"\bpdf\b","docx": r"\b(docx?|word (doc|document|file)|ms wo
 def detect_format(message: str) -> Optional[str]:
     m = message.lower()
     if not re.search(_VERB, m) or re.search(_NOT_CODE, m):
+        logger.debug("Document format not selected: request is not a document-generation request")
         return None
     for fmt, pat in _FORMATS.items():
         if re.search(pat, m):
+            logger.info("Document request matched format=%s", fmt)
             return fmt
+    logger.debug("Document format not selected: no supported format found")
     return None
 
 _BASE = ("Output ONLY Markdown. No preamble, no closing remarks, no code fences around the whole thing. "
@@ -223,9 +228,16 @@ def render_xlsx(blocks, title) -> bytes:
 RENDERERS = {"pdf": render_pdf, "docx": render_docx, "pptx": render_pptx, "xlsx": render_xlsx}
 
 def build_document(fmt: str, markdown: str) -> tuple[str, bytes]:
+    logger.info("Document build started (format=%s, markdown_chars=%d)", fmt, len(markdown))
     blocks = parse_markdown(markdown)
+    block_counts = {kind: sum(block[0] == kind for block in blocks)
+                    for kind in ("h", "p", "ul", "ol", "code", "table")}
+    logger.info("Document markdown parsed (%d blocks; %s)", len(blocks), block_counts)
     first_h = next((b[2] for b in blocks if b[0] == "h"), "document")
     title = _plain(first_h)
+    logger.info("Rendering %s document", fmt)
     data = RENDERERS[fmt](blocks, title)
     slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "document"
-    return f"{slug}-{uuid.uuid4().hex[:6]}.{fmt}", data
+    filename = f"{slug}-{uuid.uuid4().hex[:6]}.{fmt}"
+    logger.info("Document build completed (filename=%s, bytes=%d)", filename, len(data))
+    return filename, data

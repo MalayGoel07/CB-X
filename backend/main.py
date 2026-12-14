@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse,Response
 from fastapi.security import OAuth2PasswordRequestForm
 from pydantic import BaseModel,Field,ValidationError
-import asyncio,json,os,uvicorn
+import asyncio,json,logging,os,uvicorn
 from db import users_collection,files_collection,load_file,show_files,delete_file,file_name,save_file
 from urllib.parse import quote
 from doc_agent import MIME
@@ -17,6 +17,11 @@ from uuid import uuid4
 from pathlib import Path
 
 load_dotenv()
+logging.basicConfig(
+    level=os.getenv("LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+logger = logging.getLogger(__name__)
 
 configured_origins = os.getenv("ALLOWED_ORIGINS") or os.getenv("FRONTEND_URL") or os.getenv(
     "frontend_url", "https://cb-x.onrender.com"
@@ -139,7 +144,9 @@ async def create_document(data:DocumentRequest,current_user:Annotated[User,Depen
     name,content=await asyncio.to_thread(build_document,fmt,data.markdown)
     file_id=await asyncio.to_thread(save_file,name,content,current_user.username)
     if not file_id:
+        logger.error("Document generated but not saved (format=%s, filename=%s): file limit reached", fmt, name)
         raise HTTPException(400,"File limit reached. Delete some files in Collection and try again.")
+    logger.info("Document saved (format=%s, filename=%s, bytes=%d)", fmt, name, len(content))
     return {"file":{"name":name,"url":f"/files/{file_id}","format":fmt}}
 
 @app.get("/history")
