@@ -1,21 +1,25 @@
 # CB-X 🤖
 
 CB-X is a full-stack AI chatbot with a React frontend and FastAPI backend. It
-supports streaming responses, visible reasoning, multiple model workers,
-file-aware conversations, document generation, and optional local Ollama
-inference.
+supports streaming responses, visible worker activity, multiple model workers,
+file-aware conversations, document generation, website previews, and optional
+local Ollama inference.
 
 ## Features
 
-- Stream AI responses and inspect worker thoughts as they are generated.
+- Stream AI responses and inspect worker activity as it is generated.
 - Route work through dedicated Router, Research, Writer, Coder, Maths, and
   Merger workers.
-- Save and switch between multiple chat sessions.
-- Upload images and documents (`PDF`, `DOCX`, `TXT`, `MD`, code, `CSV`, and
-  common web formats) for context.
+- Save and switch between chat sessions; continue long conversations in a new
+  chat with a generated summary after 30 exchanges.
+- Upload up to five images or documents per message (10 MB each). Supported
+  images include `JPG`, `PNG`, `WEBP`, `GIF`, and `BMP`; documents include
+  `PDF`, `DOCX`, `TXT`, `MD`, `PY`, `JS`, `JSON`, `CSV`, `HTML`, and `CSS`.
 - Create, download, list, and delete generated files.
-- Configure hosted provider API keys per worker or use a shared key.
-- Run workers locally with Ollama and select an installed model for each role.
+- Preview generated websites from fenced `html`, `css`, and `js` code blocks.
+- Configure hosted provider API keys per worker or use a shared key, or run
+  workers locally with Ollama and select an installed model for each role.
+- Use `/calc` for arithmetic and `/time` for the current time in a timezone.
 - Guided first-run tutorial and responsive layouts for desktop and smaller
   screens.
 - JWT authentication, editable profile instructions, and MongoDB persistence.
@@ -24,7 +28,7 @@ inference.
 
 - **Frontend:** React 19, Vite, Tailwind CSS, Axios, React Router, and
   `react-markdown`
-- **Backend:** Python 3, FastAPI, Pydantic, Uvicorn, PyMongo, and PyJWT
+- **Backend:** Python 3, FastAPI, Pydantic, Uvicorn, PyMongo, PyJWT, and MCP
 - **AI/runtime:** Ollama plus configurable hosted providers
 - **Storage:** MongoDB
 - **Security:** Argon2 password hashing, JWT bearer tokens, and CORS
@@ -36,23 +40,25 @@ CB-X/
 ├── frontend/                 # React application
 │   ├── src/
 │   │   ├── api/              # API and local Ollama clients
-│   │   └── components/       # Chat, setup, profile, history, and settings UI
+│   │   └── components/       # Chat, previews, setup, profile, and settings UI
 │   └── package.json
 ├── backend/                  # FastAPI application
 │   ├── main.py               # API entry point
 │   ├── general.py            # Model orchestration and streaming
 │   ├── db.py                 # MongoDB access
 │   ├── doc_agent.py          # Document generation and parsing
+│   ├── mcp_server.py         # Arithmetic and timezone tools
+│   ├── tool_router.py        # Slash-command routing
 │   └── requirements.txt
 └── README.md
 ```
 
 ## Prerequisites
 
-- Node.js 16 or newer and npm
-- Python 3.8 or newer and pip
+- Node.js 20.19+ or 22.12+ and npm (required by Vite 8)
+- Python 3.10 or newer and pip
 - A MongoDB database
-- API credentials for the providers/models you plan to use, or Ollama for
+- API credentials for the hosted providers you plan to use, or Ollama for
   local mode
 
 ## Installation
@@ -60,11 +66,27 @@ CB-X/
 Clone the repository and install both sets of dependencies:
 
 ```bash
-git clone https://github.com/MalayGoel07/CB-X.git
-cd CB-X
+git clone https://github.com/MalayGoel07/Qbot-X.git
+cd Qbot-X
 
 python -m venv .venv
-source .venv/bin/activate       # Windows: .venv\Scripts\activate
+```
+
+Activate the virtual environment:
+
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source .venv/bin/activate
+```
+
+Then install backend and frontend dependencies:
+
+```bash
 pip install -r backend/requirements.txt
 
 cd frontend
@@ -84,24 +106,30 @@ ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=1440
 ALLOWED_ORIGINS=http://localhost:5173
 
-# Worker model names. A1-A6 are used by the main worker roles.
+# Default model names for Router, Research, Writer, Coder, Maths, and Merger.
+# Hosted provider API keys can be set per worker or shared in the Models panel.
 A1=your_router_model
 A2=your_research_model
 A3=your_writer_model
 A4=your_coder_model
 A5=your_maths_model
 A6=your_merger_model
+
+# Optional: timezone used by /time when no timezone is supplied
+# DEFAULT_TZ=Asia/Kolkata
 ```
 
-The exact model and provider variables depend on the configured deployment.
-Keep secrets in `.env`; do not commit them.
+Keep secrets in `.env`; do not commit them. Configure hosted API keys in the
+Models panel. A local Ollama setup can be configured from the app's Local
+Ollama panel. `ALLOWED_ORIGINS` accepts a comma-separated list of frontend
+origins.
 
 ## Run locally
 
-Start the backend from the repository root:
+Start the backend from the repository root, with the virtual environment
+active:
 
 ```bash
-source .venv/bin/activate
 cd backend
 python -m uvicorn main:app --reload --host localhost --port 8000
 ```
@@ -117,19 +145,31 @@ Open <http://localhost:5173>.
 
 ### Local Ollama mode
 
-Open **Settings → Local mode**, enable local mode, enter the Ollama address
-(usually `http://localhost:11434`), test the connection, and choose a model for
-each worker. Ollama must be running on the same machine or reachable from the
-browser. The in-app setup guide includes platform-specific `OLLAMA_ORIGINS`
-commands.
+Open **Local Ollama**, enter the Ollama address (usually
+`http://localhost:11434`), test the connection, choose models, and enable local
+mode. Ollama must be running and reachable from the browser; the in-app setup
+guide includes platform-specific `OLLAMA_ORIGINS` commands. Local mode supports
+image and text attachments, but not `PDF` or `DOCX`. The backend and MongoDB
+are still used for authentication, saved chats, slash commands, and generated
+files.
 
 ## Usage
 
 1. Sign up or log in.
 2. Complete the guided tutorial, or open it again from settings.
-3. Select hosted models/API keys or configure local Ollama workers.
-4. Start a chat, attach files when needed, and inspect streamed thoughts.
-5. Use History to switch chats and Collections to manage generated files.
+3. Configure hosted models and API keys in **Models**, or select local Ollama
+   models in **Local Ollama**.
+4. Start a chat, attach files when needed, and inspect streamed worker
+   activity.
+5. To preview a generated website, ask for a page with fenced `html`, `css`,
+   and optional `js` code blocks. Use the preview pane to show, hide, or resize
+   the result.
+6. Enter `/calc (2400*0.85)*1.05` for a calculation, or
+   `/time America/New_York` for the time in a timezone. `/time` without a
+   timezone uses `DEFAULT_TZ` or `Asia/Kolkata`.
+7. Use **History** to switch chats and **Collection** to manage generated
+   files. After 30 exchanges, continue in a new chat with a summary and recent
+   messages.
 
 ## API overview
 
@@ -150,9 +190,11 @@ commands.
 | `POST` | `/chat` | Stream a response with optional attachments |
 | `GET` / `POST` | `/history` | Read or save chat history |
 | `GET` / `POST` | `/chats` | Read or save chat sessions |
+| `POST` | `/chats/summarize` | Summarize a conversation for a new-chat handoff |
 | `GET` | `/models` | List configured worker models |
 | `GET` / `PUT` | `/me/models` | Read or save model/API-key settings |
 | `GET` | `/models/installed` | List installed local models |
+| `POST` | `/tools/command` | Run `/calc` or `/time` |
 | `POST` | `/documents` | Generate a downloadable document |
 | `GET` | `/files` | List the user's generated files |
 | `GET` / `DELETE` | `/files/{file_id}` | Download or delete a file |
@@ -165,15 +207,13 @@ npm run lint
 npm run build
 ```
 
-Backend tests are located in `backend/` and can be run with:
+Backend tests are located in `backend/` and can be run from the repository root
+with:
 
 ```bash
 python -m pytest backend
 ```
 
-## License
+**Last updated:** December 14, 2026
 
-This project is open source. See `LICENSE` for details.
-
-**Last updated:** November 2, 2026
-**Repository:** <https://github.com/MalayGoel07/CB-X>
+**Repository:** <https://github.com/MalayGoel07/Qbot-X>
