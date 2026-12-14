@@ -14,9 +14,9 @@ import {
 } from "../appearance";
 
 const THEMES = [
-  { id: "dark", label: "Dark", swatch: ["#0a0f18", "#0f172a", "#22d3ee"] },
+  { id: "dark", label: "Dark", swatch: ["#0f172a", "#1e293b", "#94a3b8"] },
   { id: "light", label: "Light", swatch: ["#f4f6fb", "#ffffff", "#0e7490"] },
-  { id: "system", label: "System", swatch: ["#0a0f18", "#f4f6fb", "#3b82f6"] },
+  { id: "system", label: "System", swatch: ["#0f172a", "#f4f6fb", "#64748b"] },
 ];
 
 function SettingPanel({ apiBase, onClose, onGuide }) {

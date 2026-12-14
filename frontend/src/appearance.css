@@ -1,5 +1,23 @@
 /* Append to src/index.css, AFTER the @tailwind directives */
 
+/* ---------- Professional blue-grey dark theme ---------- */
+html[data-theme="dark"] .app-root { background-color: #0f172a; }
+html[data-theme="dark"] .app-root header.bg-\[\#0a0f18\] { background-color: #0f172a; }
+html[data-theme="dark"] .app-root .bg-slate-900 { background-color: #1e293b; }
+html[data-theme="dark"] .app-root .bg-slate-950 { background-color: #111827; }
+html[data-theme="dark"] .app-root .bg-slate-800 { background-color: #334155; }
+html[data-theme="dark"] .app-root .hover\:bg-slate-950:hover { background-color: #1e293b; }
+html[data-theme="dark"] .app-root :is(.border-zinc-800, .border-slate-900) { border-color: #334155; }
+html[data-theme="dark"] .app-root :is(.border-zinc-700, .border-zinc-700\/50) { border-color: #475569; }
+html[data-theme="dark"] .app-root :is(.text-cyan-300, .text-cyan-400) { color: #94a3b8; }
+html[data-theme="dark"] .app-root :is(.text-blue-400, .text-blue-500) { color: #7c93ad; }
+html[data-theme="dark"] .app-root :is(.bg-cyan-400, .bg-cyan-500) { background-color: #64748b; }
+html[data-theme="dark"] .app-root :is(.hover\:bg-cyan-500\/10, .bg-cyan-500\/10) { background-color: rgba(100, 116, 139, 0.12); }
+html[data-theme="dark"] .app-root :is(.border-cyan-400, .border-cyan-500, .border-cyan-500\/50, .border-cyan-500\/70) { border-color: #64748b; }
+html[data-theme="dark"] .app-root :is(.hover\:border-cyan-500, .hover\:border-blue-500, .focus\:border-cyan-500, .focus\:border-blue-500):is(:hover, :focus) { border-color: #7c93ad; }
+html[data-theme="dark"] .app-root :is(.bg-cyan-500\/10, .bg-blue-500\/10) { background-color: rgba(100, 116, 139, 0.12); }
+html[data-theme="dark"] .app-root :is(.hover\:text-cyan-200, .hover\:text-cyan-300):hover { color: #cbd5e1; }
+
 /* ---------- Font size ----------
    Tailwind sizes like text-sm / leading-7 use rem, so scaling <html> scales them.
    Arbitrary px sizes (text-[14px] etc.) are scaled explicitly below. */

@@ -151,9 +151,9 @@ body {
     to right,
     transparent 0%,
     transparent 15%,
-    #00d4ff 40%,
-    #00ffff 50%,
-    #00d4ff 60%,
+    #64748b 40%,
+    #94a3b8 50%,
+    #64748b 60%,
     transparent 85%,
     transparent 100%
   );
@@ -167,7 +167,7 @@ body {
 
 .profile-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #0891b2 #0f172a;
+  scrollbar-color: #64748b #0f172a;
 }
 
 .profile-scrollbar::-webkit-scrollbar {
@@ -180,18 +180,18 @@ body {
 }
 
 .profile-scrollbar::-webkit-scrollbar-thumb {
-  background: linear-gradient(#22d3ee, #2563eb);
+  background: linear-gradient(#94a3b8, #64748b);
   border: 2px solid #0f172a;
   border-radius: 9999px;
 }
 
 .profile-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(#67e8f9, #3b82f6);
+  background: linear-gradient(#cbd5e1, #7c93ad);
 }
 
 .models-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: #2563eb transparent;
+  scrollbar-color: #64748b transparent;
   scrollbar-gutter: stable;
 }
 
@@ -206,13 +206,13 @@ body {
 
 .models-scrollbar::-webkit-scrollbar-thumb {
   min-height: 42px;
-  background: linear-gradient(180deg, #22d3ee, #2563eb 60%, #7c3aed);
+  background: linear-gradient(180deg, #94a3b8, #64748b 60%, #475569);
   border: 2px solid #0f172a;
   border-radius: 9999px;
 }
 
 .models-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #67e8f9, #3b82f6 60%, #a78bfa);
+  background: linear-gradient(180deg, #cbd5e1, #7c93ad 60%, #64748b);
 }
 
 @media (prefers-reduced-motion: reduce) {

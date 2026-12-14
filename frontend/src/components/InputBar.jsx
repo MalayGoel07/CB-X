@@ -213,7 +213,7 @@ function InputBar({
           className={`flex h-9 shrink-0 items-center justify-center gap-2 rounded-xl px-5 text-sm font-semibold transition-all duration-200 motion-reduce:transition-none disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 ${
             loading
               ? "border border-zinc-600 bg-slate-800 text-zinc-100 hover:border-red-400 hover:text-red-300 focus-visible:ring-red-400"
-              : "bg-gradient-to-r from-cyan-400 to-blue-500 text-black shadow-lg shadow-cyan-500/20 hover:scale-105 hover:from-cyan-300 hover:to-blue-400 active:scale-95 focus-visible:ring-cyan-300 disabled:shadow-none disabled:hover:scale-100"
+              : "bg-gradient-to-r from-slate-400 to-slate-500 text-slate-950 shadow-lg shadow-slate-950/30 hover:scale-105 hover:from-slate-300 hover:to-slate-400 active:scale-95 focus-visible:ring-slate-300 disabled:shadow-none disabled:hover:scale-100"
           }`}
         >
           {loading ? (

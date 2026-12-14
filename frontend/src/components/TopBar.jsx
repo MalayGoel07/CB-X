@@ -13,7 +13,7 @@ function TopBar({ status = "online", detail }) {
   const s = STATES[status] ?? STATES.online;
 
   return (
-    <header className="flex items-center justify-between w-full bg-[#0a0f18]">
+    <header className="flex items-center justify-between w-full bg-[#0f172a]">
       <div className="flex items-center gap-3">
         <span
           role="status"
@@ -34,7 +34,7 @@ function TopBar({ status = "online", detail }) {
             {status === "offline" && detail && <span className="mt-1 block font-mono text-[11px] text-red-300">{detail}</span>}
           </span>
         </span>
-        <h1 className="text-[22px] font-extrabold bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 bg-clip-text text-transparent">
+        <h1 className="text-[22px] font-extrabold bg-gradient-to-r from-slate-300 via-slate-400 to-blue-400 bg-clip-text text-transparent">
           CB-X
         </h1>
       </div>

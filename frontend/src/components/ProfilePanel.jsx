@@ -108,7 +108,7 @@ function ProfilePanel({ apiBase, onClose }) {
       <div className="flex items-center gap-3.5 border-b border-zinc-800 px-1 pb-5">
         <div
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#2563eb44] bg-gradient-to-br from-[#1e3a5f] to-[#2563eb22] font-mono text-lg text-blue-400"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#64748b44] bg-gradient-to-br from-[#334155] to-[#64748b22] font-mono text-lg text-slate-300"
         >
           {initials(nickname || name)}
         </div>
@@ -181,7 +181,7 @@ function ProfilePanel({ apiBase, onClose }) {
           <button
             type="submit"
             disabled={!loaded || !dirty || saving}
-            className="flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-sm font-semibold text-black shadow-lg shadow-cyan-500/20 transition-all duration-200 hover:from-cyan-300 hover:to-blue-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+            className="flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-400 to-slate-500 text-sm font-semibold text-slate-950 shadow-lg shadow-slate-950/30 transition-all duration-200 hover:from-slate-300 hover:to-slate-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {saving ? "Saving…" : "Save changes"}

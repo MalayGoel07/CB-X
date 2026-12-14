@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Route, Layers, Merge, Search, Code, PenLine, Sigma, ArrowRight } from "lucide-react";
 
 const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18]";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#94a3b8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f172a]";
 
 const SPECIALISTS = [
   { key: "research", label: "Researcher", Icon: Search },
@@ -41,8 +41,8 @@ function useDemoStep(total) {
 
 function Node({ Icon, label, state }) {
   const styles = {
-    active: "border-[#00e5ff] bg-[#00e5ff]/10 text-white shadow-[0_0_24px_-6px_#00e5ff]",
-    picked: "border-[#4a9eff]/60 bg-[#4a9eff]/10 text-gray-200",
+    active: "border-[#94a3b8] bg-[#94a3b8]/10 text-white shadow-[0_0_24px_-6px_#94a3b8]",
+    picked: "border-[#64748b]/60 bg-[#64748b]/10 text-gray-200",
     idle: "border-white/10 bg-black/20 text-gray-500",
   }[state];
   return (
@@ -54,7 +54,7 @@ function Node({ Icon, label, state }) {
 }
 
 function Connector({ on }) {
-  return <div className={`mx-auto h-4 w-px transition-colors duration-300 ${on ? "bg-[#00e5ff]" : "bg-white/15"}`} />;
+  return <div className={`mx-auto h-4 w-px transition-colors duration-300 ${on ? "bg-[#94a3b8]" : "bg-white/15"}`} />;
 }
 
 function RoutingDemo() {
@@ -70,8 +70,8 @@ function RoutingDemo() {
   return (
     <div className="rounded-2xl border border-white/10 bg-white/[0.04] shadow-[0_8px_40px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl">
       <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3">
-        <span className="h-2 w-2 rounded-full bg-[#00e5ff]" />
-        <span className="text-sm font-bold tracking-wide text-[#4a9eff]">CB-X</span>
+        <span className="h-2 w-2 rounded-full bg-[#94a3b8]" />
+        <span className="text-sm font-bold tracking-wide text-[#94a3b8]">CB-X</span>
       </div>
 
       <p className="sr-only">
@@ -95,7 +95,7 @@ function RoutingDemo() {
         </div>
 
         <p className="font-mono text-xs text-gray-400">
-          <span className="text-[#4a9eff]">[{STEPS[s].label}]</span> {STEPS[s].text}
+          <span className="text-[#94a3b8]">[{STEPS[s].label}]</span> {STEPS[s].text}
         </p>
 
         <div className="min-h-[104px]">
@@ -104,7 +104,7 @@ function RoutingDemo() {
               s === 4 ? "opacity-100" : "opacity-0"
             }`}
           >
-            <span className="text-xs font-semibold text-[#4a9eff]">CB-X : </span>
+            <span className="text-xs font-semibold text-[#94a3b8]">CB-X : </span>
             LLMs are neural networks trained on huge amounts of text. By learning how language fits together, they can
             answer questions, summarize articles, write code and hold a conversation.
           </div>
@@ -119,11 +119,11 @@ export default function CBXLanding() {
   const getStarted = () => navigate("/logsign");
 
   return (
-    <div className="h-screen scroll-smooth overflow-y-auto bg-[#0a0f18] pt-14 font-sans text-white scrollbar-thin scrollbar-thumb-cyan-400">
+    <div className="h-screen scroll-smooth overflow-y-auto bg-[#0f172a] pt-14 font-sans text-white scrollbar-thin scrollbar-thumb-slate-500">
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <div className="absolute left-[8%] top-[12%] h-80 w-80 rounded-full bg-[#4a9eff]/20 blur-3xl"></div>
-        <div className="absolute right-[6%] top-[40%] h-96 w-96 rounded-full bg-[#00e5ff]/15 blur-3xl"></div>
-        <div className="absolute bottom-[8%] left-[30%] h-72 w-72 rounded-full bg-[#4a9eff]/15 blur-3xl"></div>
+        <div className="absolute left-[8%] top-[12%] h-80 w-80 rounded-full bg-[#64748b]/20 blur-3xl"></div>
+        <div className="absolute right-[6%] top-[40%] h-96 w-96 rounded-full bg-[#94a3b8]/15 blur-3xl"></div>
+        <div className="absolute bottom-[8%] left-[30%] h-72 w-72 rounded-full bg-[#64748b]/15 blur-3xl"></div>
         <div className="strip absolute top-[20%] h-px w-full" style={{ animationDuration: "2.8s" }}></div>
         <div className="strip absolute top-[20%] h-[3px] w-full opacity-50 blur-sm" style={{ animationDuration: "2.8s" }}></div>
         <div className="strip absolute top-[50%] h-px w-full opacity-40" style={{ animationDuration: "3.5s", animationDelay: "-1.5s" }}></div>
@@ -131,16 +131,16 @@ export default function CBXLanding() {
         <div className="strip absolute top-[78%] h-px w-full opacity-30" style={{ animationDuration: "4s", animationDelay: "-2.8s" }}></div>
       </div>
 
-      <nav className="fixed left-0 top-0 z-50 flex w-full items-center justify-between border-b border-[#131c2b] bg-[#0a0f18]/60 px-6 py-4 backdrop-blur-xl">
+      <nav className="fixed left-0 top-0 z-50 flex w-full items-center justify-between border-b border-[#1e293b] bg-[#0f172a]/60 px-6 py-4 backdrop-blur-xl">
         <span className="text-xl font-bold tracking-tight">
-          <span className="text-[#4a9eff]">CB</span>
-          <span className="text-[#00e5ff]">-X</span>
+          <span className="text-[#94a3b8]">CB</span>
+          <span className="text-[#64748b]">-X</span>
         </span>
         <div className="hidden items-center gap-8 text-sm text-gray-400 md:flex">
           <a href="#features" className={`rounded transition-colors hover:text-white ${focusRing}`}>How it works</a>
           <a href="#models" className={`rounded transition-colors hover:text-white ${focusRing}`}>Models</a>
         </div>
-        <button onClick={getStarted} className={`rounded-lg bg-[#4a9eff] px-4 py-1.5 text-sm text-white transition-colors hover:bg-[#3a8eef] ${focusRing}`}>
+        <button onClick={getStarted} className={`rounded-lg bg-[#64748b] px-4 py-1.5 text-sm text-white transition-colors hover:bg-[#7c93ad] ${focusRing}`}>
           Get started
         </button>
       </nav>
@@ -158,14 +158,14 @@ export default function CBXLanding() {
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <button
                 onClick={getStarted}
-                className={`inline-flex items-center gap-2 rounded-lg bg-[#4a9eff] px-6 py-2.5 font-medium text-white transition-colors hover:bg-[#3a8eef] ${focusRing}`}
+                className={`inline-flex items-center gap-2 rounded-lg bg-[#64748b] px-6 py-2.5 font-medium text-white transition-colors hover:bg-[#7c93ad] ${focusRing}`}
               >
                 Start chatting
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </button>
               <a
                 href="#models"
-                className={`rounded-lg border border-[#1e2d3d] px-6 py-2.5 font-medium text-gray-300 transition-colors hover:border-[#4a9eff] hover:text-white ${focusRing}`}
+                className={`rounded-lg border border-[#334155] px-6 py-2.5 font-medium text-gray-300 transition-colors hover:border-[#64748b] hover:text-white ${focusRing}`}
               >
                 View models
               </a>
@@ -179,7 +179,7 @@ export default function CBXLanding() {
           <div className="grid divide-y divide-white/10 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] shadow-[0_8px_40px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl md:grid-cols-3 md:divide-x md:divide-y-0">
             {FEATURES.map(({ title, desc, Icon }) => (
               <div key={title} className="p-8">
-                <Icon className="mb-4 h-6 w-6 text-[#00e5ff]" aria-hidden="true" />
+                <Icon className="mb-4 h-6 w-6 text-[#94a3b8]" aria-hidden="true" />
                 <h3 className="mb-2 font-semibold">{title}</h3>
                 <p className="text-sm leading-relaxed text-gray-400">{desc}</p>
               </div>
@@ -187,21 +187,21 @@ export default function CBXLanding() {
           </div>
         </section>
 
-        <section className="border-t border-[#131c2b] px-6 py-20 text-center">
+        <section className="border-t border-[#1e293b] px-6 py-20 text-center">
           <h2 className="mb-4 text-3xl font-bold tracking-tight">Try it on a real question</h2>
           <p className="mx-auto mb-8 max-w-md text-sm text-gray-400">
             CB-X brings the best local and cloud models into one clean interface. Free to try.
           </p>
-          <button onClick={getStarted} className={`rounded-lg bg-[#4a9eff] px-8 py-3 font-medium text-white transition-colors hover:bg-[#3a8eef] ${focusRing}`}>
+          <button onClick={getStarted} className={`rounded-lg bg-[#64748b] px-8 py-3 font-medium text-white transition-colors hover:bg-[#7c93ad] ${focusRing}`}>
             Launch CB-X
           </button>
         </section>
       </main>
 
-      <footer className="relative z-10 flex flex-col gap-2 border-t border-[#131c2b] px-6 py-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
+      <footer className="relative z-10 flex flex-col gap-2 border-t border-[#1e293b] px-6 py-6 text-xs text-gray-500 sm:flex-row sm:items-center sm:justify-between">
         <span>
-          <span className="text-[#4a9eff]">CB</span>
-          <span className="text-[#00e5ff]">-X</span> · Multi-model AI orchestration
+          <span className="text-[#94a3b8]">CB</span>
+          <span className="text-[#64748b]">-X</span> · Multi-model AI orchestration
         </span>
         <span>Local and cloud models</span>
       </footer>

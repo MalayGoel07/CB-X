@@ -286,7 +286,7 @@ function App() {
     : showSettings ? "Settings" : showCollection ? "Collection" : showLocal ? "Local Ollama" : null;
 
   return (
-    <div className="app-root flex h-screen min-h-0 min-w-0 overflow-hidden overscroll-none bg-[#0a0f18] text-white">
+    <div className="app-root flex h-screen min-h-0 min-w-0 overflow-hidden overscroll-none bg-[#0f172a] text-white">
       <div className="fixed inset-0 overflow-hidden pointer-events-none z-0">
         {STRIPS.map(([cls, duration, delay], i) => (
           <div

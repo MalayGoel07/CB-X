@@ -4,10 +4,10 @@ import { ArrowLeft, Eye, EyeOff, Loader2, Route, Layers, Merge } from "lucide-re
 import api from "../api/api";
 
 const focusRing =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00e5ff] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0a0f18]";
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#94a3b8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f172a]";
 
 const inputClass =
-  "w-full rounded-lg border border-[#1e2d3d] bg-[#131c2b] px-4 py-2.5 text-sm text-gray-200 outline-none transition-colors placeholder:text-gray-600 focus:border-[#4a9eff] focus:ring-1 focus:ring-[#4a9eff]/40 disabled:opacity-60";
+  "w-full rounded-lg border border-[#334155] bg-[#1e293b] px-4 py-2.5 text-sm text-gray-200 outline-none transition-colors placeholder:text-gray-500 focus:border-[#64748b] focus:ring-1 focus:ring-[#64748b]/40 disabled:opacity-60";
 
 const PITCH = [
   { Icon: Route, text: "Each question goes to the specialist best suited to it." },
@@ -110,11 +110,11 @@ export default function LogSignPage() {
 
   const tab = (active) =>
     `flex-1 py-3 text-sm font-medium transition-colors ${focusRing} ${
-      active ? "border-b-2 border-[#4a9eff] text-[#4a9eff]" : "text-gray-500 hover:text-gray-300"
+      active ? "border-b-2 border-[#94a3b8] text-[#94a3b8]" : "text-gray-500 hover:text-gray-300"
     }`;
 
   return (
-    <div className="flex min-h-screen flex-col overflow-y-auto bg-[#0a0f18] font-sans text-white">
+    <div className="flex min-h-screen flex-col overflow-y-auto bg-[#0f172a] font-sans text-white">
       <div className="pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden="true">
         <div className="strip absolute top-[20%] h-px w-full" style={{ animationDuration: "2.8s" }}></div>
         <div className="strip absolute top-[20%] h-[3px] w-full opacity-50 blur-sm" style={{ animationDuration: "2.8s" }}></div>
@@ -123,14 +123,14 @@ export default function LogSignPage() {
         <div className="strip absolute top-[80%] h-px w-full opacity-20" style={{ animationDuration: "4s", animationDelay: "-2.8s" }}></div>
       </div>
 
-      <nav className="z-50 flex items-center justify-between border-b border-white/10 bg-[#0a0f18]/60 px-6 py-4 backdrop-blur-xl">
+      <nav className="z-50 flex items-center justify-between border-b border-white/10 bg-[#0f172a]/60 px-6 py-4 backdrop-blur-xl">
         <span className="text-xl font-bold tracking-tight">
-          <span className="text-[#4a9eff]">CB</span>
-          <span className="text-[#00e5ff]">-X</span>
+          <span className="text-[#94a3b8]">CB</span>
+          <span className="text-[#64748b]">-X</span>
         </span>
         <button
           onClick={() => navigate("/")}
-          className={`inline-flex items-center gap-1.5 rounded text-sm text-gray-400 transition-colors hover:text-[#4a9eff] ${focusRing}`}
+          className={`inline-flex items-center gap-1.5 rounded text-sm text-gray-400 transition-colors hover:text-[#94a3b8] ${focusRing}`}
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back
@@ -145,7 +145,7 @@ export default function LogSignPage() {
           <ul className="mt-8 space-y-5">
             {PITCH.map(({ Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-sm leading-relaxed text-gray-400">
-                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#00e5ff]" aria-hidden="true" />
+                <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[#94a3b8]" aria-hidden="true" />
                 {text}
               </li>
             ))}
@@ -232,7 +232,7 @@ export default function LogSignPage() {
             <button
               type="submit"
               disabled={submitting}
-              className={`flex w-full items-center justify-center gap-2 rounded-lg bg-[#4a9eff] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#3a8eef] disabled:cursor-not-allowed disabled:opacity-70 ${focusRing}`}
+              className={`flex w-full items-center justify-center gap-2 rounded-lg bg-[#64748b] py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#7c93ad] disabled:cursor-not-allowed disabled:opacity-70 ${focusRing}`}
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {submitting ? (isLogin ? "Logging in…" : "Creating account…") : isLogin ? "Log in" : "Create account"}
@@ -243,7 +243,7 @@ export default function LogSignPage() {
               <button
                 type="button"
                 onClick={() => switchMode(isLogin ? "signup" : "login")}
-                className={`rounded text-[#4a9eff] transition-colors hover:text-[#00e5ff] ${focusRing}`}
+                className={`rounded text-[#94a3b8] transition-colors hover:text-[#cbd5e1] ${focusRing}`}
               >
                 {isLogin ? "Sign up" : "Log in"}
               </button>
