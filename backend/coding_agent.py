@@ -343,7 +343,7 @@ async def web_checks(d: Path) -> tuple[list[str], list[str]]:
 
 
 # ---------- agent ----------
-class te:
+class CodingAgent:
     def __init__(self, ask: Ask):
         self.ask = ask
 
