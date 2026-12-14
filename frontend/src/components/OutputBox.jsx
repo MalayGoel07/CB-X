@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowLeft, ArrowRight, Check, Copy, Download, FileText, Loader2, RotateCw, Sparkles, Image as ImageIcon, Paperclip } from "lucide-react";
+import Preview from "./Preview";
 
 const MESSAGES = [
   "The One Piece is Real!", "Work Hard bud!", "Need Help?",
@@ -38,13 +39,23 @@ function CodeBlock({ children }) {
   const code = String(child?.props?.children ?? "").replace(/\n$/, "");
   const language = /language-(\w+)/.exec(child?.props?.className || "")?.[1];
   const [copied, copy] = useCopy(code);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([code], { type: "text/plain" }));
+    Object.assign(document.createElement("a"), { href: url, download: "index.html" }).click();
+    URL.revokeObjectURL(url);
+  };
   return (
     <div className="overflow-hidden rounded-xl border border-zinc-700 bg-slate-950">
       <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-1.5">
         <span className="font-mono text-xs text-zinc-400">{language || "code"}</span>
-        <button onClick={copy} className={`inline-flex items-center gap-1.5 rounded text-xs transition-colors ${focusRing} ${copied ? "text-green-400" : "text-zinc-400 hover:text-zinc-200"}`}>
-          <CopyIcon copied={copied} />{copied ? "Copied" : "Copy"}
-        </button>
+        <div className="flex items-center gap-3">
+          <button onClick={copy} className={`inline-flex items-center gap-1.5 rounded text-xs transition-colors ${focusRing} ${copied ? "text-green-400" : "text-zinc-400 hover:text-zinc-200"}`}>
+            <CopyIcon copied={copied} />{copied ? "Copied" : "Copy"}
+          </button>
+          <button onClick={download} className={`inline-flex items-center gap-1.5 rounded text-xs text-zinc-400 transition-colors hover:text-zinc-200 ${focusRing}`}>
+            <Download className={ico} aria-hidden="true" />Download
+          </button>
+        </div>
       </div>
       <pre className="overflow-x-auto p-3 font-mono text-[13px] leading-6 text-zinc-100"><code>{code}</code></pre>
     </div>
@@ -142,6 +153,7 @@ const AssistantMessage = ({ content, tokenCount, files, apiBase, showLabel = tru
       </p>
     )}
     <Markdown content={content} />
+    <Preview answer={content} />
     <FileCards files={files} apiBase={apiBase} />
     {hasTokens(tokenCount) && <span className="mt-2 block font-mono text-[11px] text-zinc-500">{Math.round(tokenCount)} tokens</span>}
   </div>
