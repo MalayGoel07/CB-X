@@ -116,6 +116,8 @@ async def chat(message:str=Form(...),history:str=Form("[]"),files:List[UploadFil
     except (json.JSONDecodeError,TypeError,ValidationError) as error:
         raise HTTPException(400,"Invalid chat history.") from error
 
+    logger.info("POST /chat accepted (message_chars=%d, history_messages=%d, attachments=%d)",
+                len(message), len(history_messages), len(files))
     image_data=[]
     document_parts=[]
     for upload in files:
@@ -130,6 +132,7 @@ async def chat(message:str=Form(...),history:str=Form("[]"),files:List[UploadFil
             except (UnicodeDecodeError,ValueError) as error: raise HTTPException(422,f"Could not read {filename}: {error}") from error
             remaining_chars=max(MAX_DOCUMENT_CHARS-sum(len(part) for part in document_parts),0)
             document_parts.append(f"--- {filename} ---\n{extracted[:remaining_chars]}")
+        logger.info("Chat attachment processed (extension=%s, bytes=%d)", extension, len(content))
 
     file_context="\n\n".join(document_parts) or None
     prompt=message.strip() or "Analyze the attached file(s)."

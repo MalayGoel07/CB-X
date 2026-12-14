@@ -343,7 +343,7 @@ async def web_checks(d: Path) -> tuple[list[str], list[str]]:
 
 
 # ---------- agent ----------
-class CodingAgent:
+class te:
     def __init__(self, ask: Ask):
         self.ask = ask
 
@@ -380,14 +380,19 @@ class CodingAgent:
         return last
 
     async def classify(self, task: str) -> str:
+        logger.info("Coder classifier started")
         reply = await self.ask(CLASSIFY_SYS, task[:2000], mode="fast", num_predict=20)
         if m := re.search(r"\b(snippet|dsa|web)\b", (reply or "").lower()):
+            logger.info("Coder classifier selected %s from model response", m.group(1))
             return m.group(1)
         if re.search(r"\b(html|css|javascript|website|web ?page|landing page|browser)\b", task, re.I):
+            logger.info("Coder classifier selected web using keyword fallback")
             return "web"
         if re.search(r"\b(leetcode|algorithm|subarray|substring|palindrom\w*|linked list|dynamic programming|"
                      r"time complexity|binary tree|graph)\b", task, re.I):
+            logger.info("Coder classifier selected dsa using keyword fallback")
             return "dsa"
+        logger.info("Coder classifier selected snippet using keyword fallback")
         return "snippet"
 
     async def run(self, task: str) -> AsyncIterator[tuple[str, str]]:
@@ -461,8 +466,11 @@ class CodingAgent:
         passed, last = False, ""
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
+            logger.info("DSA check workspace created (temporary_path=%s)", d)
+            logger.info("DSA helper files are temporary test artifacts; only solution.py is returned to chat")
             (d / "harness.py").write_text(HARNESS, encoding="utf-8")
             logger.info("DSA check: prepared harness.py")
+            logger.info("DSA check: solution.py is ready (%d characters)", len(files["solution.py"]))
             for attempt in range(1, FIX_ROUNDS + 2):
                 for name, body in files.items():
                     (d / name).write_text(body, encoding="utf-8")
@@ -508,6 +516,7 @@ class CodingAgent:
                 for name, body in fixed.items():
                     logger.info("DSA repair returned %s (%d characters)", name, len(body))
                 files.update({n: strip_comments(b) if n != "solution.py" else b for n, b in fixed.items()})
+        logger.info("DSA temporary check files cleaned up")
 
         note = ("Matched an independent brute-force version on 300 random inputs "
                 "(this shows the two agree, not that both are right)." if passed

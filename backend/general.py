@@ -317,8 +317,10 @@ class BaseWorker:
                     break
 
 async def agent_ask(system, prompt, mode="fast", num_predict=2048):
+    logger.info("Coder model request started (mode=%s, model=%s)", mode, M_CODER)
     w = BaseWorker("CoderAgent", system, M_CODER, num_predict, think=(mode == "think"), sampling=THINK_CODE if mode == "think" else INSTRUCT)
     text, _ = await w.run(prompt)
+    logger.info("Coder model request completed (response_chars=%d)", len(text or ""))
     return text
 
 STYLE = ("Start directly with the answer, with no reasoning preamble. Plain text only: no LaTeX, no <think> tags. "
@@ -691,11 +693,14 @@ async def make_document(fmt: str, message: str, history, file_context, analysis,
 async def orchestrate(message: str, history: List[Message], images: Optional[List[bytes]] = None, file_context: Optional[str] = None, system_prompt: Optional[str] = None, owner: str = "", models: Optional[dict] = None, keys: Optional[dict] = None):
     model_overrides.set(models or {})
     api_keys.set(keys or {})
+    logger.info("Chat orchestration started (history_messages=%d, images=%d, has_file_context=%s)",
+                len(history), len(images or []), bool(file_context))
     now = time.monotonic()
     recent = request_times[owner or "__anonymous__"]
     while recent and now - recent[0] >= 60:
         recent.popleft()
     if len(recent) >= 20:
+        logger.warning("Chat request rejected by per-user rate limit")
         yield sse_event("[Error] Too many requests, slow down.")
         yield sse_event("[DONE]")
         return
@@ -703,17 +708,22 @@ async def orchestrate(message: str, history: List[Message], images: Optional[Lis
     sfx, analysis = system_prompt, ""
     try:
         if images:
+            logger.info("Image analysis started (%d image(s))", len(images))
             yield sse_event("[ImageRed] Analyzing attached image(s)...")
             analysis, _ = await image_worker.run(message, history, images)
+            logger.info("Image analysis completed (response_chars=%d)", len(analysis or ""))
             yield sse_event(f"[ImageRed] {analysis}")
 
         doc_fmt = detect_format(message)
         if doc_fmt:
+            logger.info("Document request routed to DocWriter (format=%s)", doc_fmt)
             async for ev in make_document(doc_fmt, message, history, file_context, analysis, sfx, owner):
                 yield ev
+            logger.info("Document workflow completed (format=%s)", doc_fmt)
             yield sse_event("[DONE]")
             return
 
+        logger.info("Router request started (model=%s)", M_ROUTER)
         yield sse_event("[Router] : Deciding which specialists to call...")
         hint = f"\n\n[Attached image shows: {analysis[:400]}]" if analysis else ""
         try:
@@ -722,16 +732,24 @@ async def orchestrate(message: str, history: List[Message], images: Optional[Lis
                 timeout=ROUTER_TIMEOUT,
             )
             try:
-                needed = list(dict.fromkeys(w for w in parse_router_output(raw) if w in WORKER_MAP)) or ["Researcher"]
+                parsed = parse_router_output(raw)
+                needed = list(dict.fromkeys(w for w in parsed if w in WORKER_MAP))
+                if not needed:
+                    logger.warning("Router returned no supported specialists; falling back to Researcher")
+                    needed = ["Researcher"]
             except ValueError:
                 needed = ["Researcher"]
+                logger.warning("Router returned invalid output; falling back to Researcher")
         except asyncio.TimeoutError:
             needed = ["Researcher"]
+            logger.warning("Router timed out after %d seconds; falling back to Researcher", ROUTER_TIMEOUT)
             yield sse_event(f"[Router] Timed out after {ROUTER_TIMEOUT}s; continuing with Researcher.")
+        logger.info("Router selected specialist(s): %s", needed)
         yield sse_event(f"[Router] : Calling {needed}")
 
         agent_done = False
         if needed == ["Coder"]:
+            logger.info("Dispatching request to CodingAgent")
             context_messages = [m for m in history if m.role != "system"][-6:]
             handoff_context = "\n\n".join(
                 f"{m.role.title()}: {m.content}" for m in history if m.role == "system"
@@ -745,11 +763,15 @@ async def orchestrate(message: str, history: List[Message], images: Optional[Lis
             ) if handoff_context else message
             async for kind, text in coding_agent.run(agent_task):
                 if kind == "fallback":
+                    logger.warning("CodingAgent declined request; returning to specialist routing")
                     break
                 agent_done = True
                 yield sse_event(f"[CoderAgent] {text}" if kind == "status" else f"[FinalChunk]{text}")
+            if agent_done:
+                logger.info("CodingAgent workflow completed")
 
         if not agent_done:
+            logger.info("Using regular worker pipeline (specialist(s)=%s)", needed)
             task = message
             if file_context:
                 budget = (min(WORKER_MAP[n].input_budget(sfx) for n in needed) - count_tokens(message) - count_tokens(analysis) - HISTORY_RESERVE - 100)
@@ -763,31 +785,40 @@ async def orchestrate(message: str, history: List[Message], images: Optional[Lis
                 for i, name in enumerate(needed):
                     if i:
                         yield sse_event("[FinalChunk]\n\n")
+                    logger.info("Worker started (%s)", name)
                     yield sse_event(f"[{name}] Generating {'final answer' if len(needed) == 1 else 'response'}...")
                     box = {}
                     async for ev in relay(WORKER_MAP[name].stream(task, history, system_prompt_suffix=sfx), box):
                         yield ev
                     counts.append(box.get("n"))
+                    logger.info("Worker completed (%s, tokens=%s)", name, box.get("n"))
             else:
+                logger.info("Parallel workers started: %s", needed)
                 results = await asyncio.gather(*[WORKER_MAP[w].run(task, history, system_prompt_suffix=sfx) for w in needed])
                 outputs = ""
                 for name, (output, _) in zip(needed, results):
+                    logger.info("Worker completed (%s, response_chars=%d)", name, len(output or ""))
                     yield sse_event(f"[{name}] {output}")
                     outputs += f"### {name}:\n{output}\n\n"
+                logger.info("Merger started")
                 yield sse_event("[Merger] : Merging outputs...")
                 box = {}
                 async for ev in relay(synth_worker.stream(f"User asked: {message}\n\nSpecialist outputs:\n{outputs}", system_prompt_suffix=sfx), box):
                     yield ev
                 counts.append(box.get("n"))
+                logger.info("Merger completed (tokens=%s)", box.get("n"))
 
             if counts and all(c is not None for c in counts):
                 yield sse_event(f"[Usage] {sum(counts)}")
 
     except ContextOverflow as e:
+        logger.warning("Chat stopped because context overflowed: %s", e)
         yield sse_event(f"[Error] {e}")
     except ConnectionError:
+        logger.exception("Chat stopped because the local model connection failed")
         yield sse_event("[Error] Can't reach Ollama. Start it (`ollama serve`) and try again.")
     except ResponseError as e:
+        logger.error("Chat stopped because the model provider rejected the request")
         detail = re.sub(r"https?://\S+", "[redacted-url]", str(e.error))
         for value in api_keys.get().values():
             key = value.get("key") if isinstance(value, dict) else value
@@ -795,10 +826,13 @@ async def orchestrate(message: str, history: List[Message], images: Optional[Lis
                 detail = detail.replace(str(key), "[redacted-key]")
         yield sse_event(f"[Error] Ollama rejected the request: {detail} (is the model pulled?)")
     except httpx.HTTPStatusError as e:
+        logger.error("Chat stopped: provider returned HTTP %d", e.response.status_code)
         yield sse_event(f"[Error] Provider returned {e.response.status_code}. Check your API key, model and quota.")
     except httpx.RequestError:
+        logger.exception("Chat stopped because the AI provider could not be reached")
         yield sse_event("[Error] Could not reach the AI provider. Try again.")
     except ValueError as e:
+        logger.error("Chat stopped with a value error: %s", e)
         yield sse_event(f"[Error] {e}")
     except Exception as e:
         logger.exception("Unhandled chat error")
@@ -808,4 +842,5 @@ async def orchestrate(message: str, history: List[Message], images: Optional[Lis
             if key:
                 detail = detail.replace(str(key), "[redacted-key]")
         yield sse_event(f"[Error] Provider response could not be processed: {detail}")
+    logger.info("Chat orchestration completed")
     yield sse_event("[DONE]")
