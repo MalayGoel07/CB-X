@@ -1,7 +1,6 @@
-const pick = (text, lang) =>
-  text.match(new RegExp("```(?:" + lang + ")[^\\n]*\\n([\\s\\S]*?)```", "i"))?.[1] ?? "";
+const pick = (text, lang) => text.match(new RegExp("```(?:" + lang + ")[^\\n]*\\n([\\s\\S]*?)```", "i"))?.[1] ?? "";
 
-export default function Preview({ answer }) {
+export default function Preview({ answer, className = "h-96" }) {
   const html = pick(answer, "html");
   if (!html) return null;
 
@@ -11,5 +10,5 @@ export default function Preview({ answer }) {
   let page = html.includes("</head>") ? html.replace("</head>", () => style + "</head>") : style + html;
   page = page.includes("</body>") ? page.replace("</body>", () => script + "</body>") : page + script;
 
-  return <iframe title="preview" sandbox="allow-scripts" srcDoc={page} className="w-full h-96 bg-white" />;
+  return <iframe title="preview" sandbox="allow-scripts" srcDoc={page} className={`w-full bg-white ${className}`} />;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowLeft, ArrowRight, Check, Copy, Download, FileText, Loader2, RotateCw, Sparkles, Image as ImageIcon, Paperclip } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, Eye, EyeOff, FileText, Loader2, RotateCw, Sparkles, Image as ImageIcon, Paperclip } from "lucide-react";
 import Preview from "./Preview";
 
 const MESSAGES = [
@@ -153,7 +153,6 @@ const AssistantMessage = ({ content, tokenCount, files, apiBase, showLabel = tru
       </p>
     )}
     <Markdown content={content} />
-    <Preview answer={content} />
     <FileCards files={files} apiBase={apiBase} />
     {hasTokens(tokenCount) && <span className="mt-2 block font-mono text-[11px] text-zinc-500">{Math.round(tokenCount)} tokens</span>}
   </div>
@@ -186,6 +185,8 @@ function OutputBox({
 }) {
   const [copied, copy] = useCopy(output);
   const [msgIndex, setMsgIndex] = useState(() => Math.floor(Math.random() * MESSAGES.length));
+  const [previewCoverage, setPreviewCoverage] = useState(40);
+  const [previewVisible, setPreviewVisible] = useState(true);
   const scrollRef = useRef(null);
   const stickToBottom = useRef(true);
 
@@ -213,6 +214,8 @@ function OutputBox({
   const visibleConversation = conversation?.filter((message) => message.role !== "system");
   const last = visibleConversation?.[visibleConversation.length - 1];
   const showStreamingReply = output && (loading || last?.content !== output);
+  const previewAnswer = output || [...(visibleConversation ?? [])].reverse().find((message) => message.role === "assistant")?.content || "";
+  const hasPreview = /```html[^\n]*\n[\s\S]*?```/i.test(previewAnswer);
   const reply = (props) => <AssistantMessage apiBase={apiBase} {...props} />;
 
   const barButton = (active, activeCls) =>
@@ -233,17 +236,34 @@ function OutputBox({
             </div>
           ) : <div />}
 
-          {output && (
+          {(output || hasPreview) && (
             <div className="flex shrink-0 items-center gap-2">
-              <button onClick={copy} className={barButton(copied, "border-green-400 text-green-400")}>
-                <CopyIcon copied={copied} />{copied ? "Copied" : "Copy"}
-              </button>
-              <button onClick={onSend} disabled={loading || continuingChat} className={barButton(loading || continuingChat, "border-green-400 text-green-400")}>
-                {loading
-                  ? <Loader2 className={`${ico} animate-spin motion-reduce:animate-none`} aria-hidden="true" />
-                  : <RotateCw className={ico} aria-hidden="true" />}
-                {loading ? "Thinking…" : "Rethink"}
-              </button>
+              {hasPreview && (
+                <button
+                  type="button"
+                  onClick={() => setPreviewVisible((visible) => !visible)}
+                  aria-pressed={previewVisible}
+                  className={barButton(false)}
+                >
+                  {previewVisible
+                    ? <EyeOff className={ico} aria-hidden="true" />
+                    : <Eye className={ico} aria-hidden="true" />}
+                  {previewVisible ? "Hide preview" : "Show preview"}
+                </button>
+              )}
+              {output && (
+                <>
+                  <button onClick={copy} className={barButton(copied, "border-green-400 text-green-400")}>
+                    <CopyIcon copied={copied} />{copied ? "Copied" : "Copy"}
+                  </button>
+                  <button onClick={onSend} disabled={loading || continuingChat} className={barButton(loading || continuingChat, "border-green-400 text-green-400")}>
+                    {loading
+                      ? <Loader2 className={`${ico} animate-spin motion-reduce:animate-none`} aria-hidden="true" />
+                      : <RotateCw className={ico} aria-hidden="true" />}
+                    {loading ? "Thinking…" : "Rethink"}
+                  </button>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -269,25 +289,57 @@ function OutputBox({
         </div>
       )}
 
-      <div ref={scrollRef} onScroll={handleScroll} aria-busy={loading} className="min-h-0 flex-1 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-zinc-700">
-        {conversation ? (
-          <div className="mx-auto flex max-w-5xl flex-col gap-5">
-            {visibleConversation.length === 0 && !pendingPrompt && (
-              <p className="py-10 text-center text-sm text-zinc-500">This chat is empty. Ask something below.</p>
-            )}
-            {visibleConversation.map((m, i) => m.role === "user"
-              ? <UserMessage key={`${m.role}-${i}`} content={m.content} attachments={m.attachments} />
-              : <div key={`${m.role}-${i}`}>{reply({ content: m.content, tokenCount: m.token_count, files: m.files })}</div>)}
-            {pendingPrompt && <UserMessage content={pendingPrompt} attachments={pendingAttachments} />}
-            {loading && !output && <Thinking />}
-            {showStreamingReply && reply({ content: output, files })}
-          </div>
-        ) : (
-          <div className="mx-auto max-w-5xl">
-            {output ? reply({ content: output, files, showLabel: false })
-              : loading ? <Thinking />
-              : <Greeting text={MESSAGES[msgIndex]} />}
-          </div>
+      <div className={`flex min-h-0 flex-1 ${hasPreview && previewVisible ? "flex-col md:flex-row" : "flex-col"}`}>
+        <div
+          ref={scrollRef}
+          onScroll={handleScroll}
+          aria-busy={loading}
+          className="min-h-0 min-w-0 overflow-y-auto p-4 scrollbar-thin scrollbar-thumb-zinc-700"
+          style={hasPreview && previewVisible ? { flex: `0 0 ${100 - previewCoverage}%` } : { flex: "1 1 0%" }}
+        >
+          {conversation ? (
+            <div className="mx-auto flex max-w-5xl flex-col gap-5">
+              {visibleConversation.length === 0 && !pendingPrompt && (
+                <p className="py-10 text-center text-sm text-zinc-500">This chat is empty. Ask something below.</p>
+              )}
+              {visibleConversation.map((m, i) => m.role === "user"
+                ? <UserMessage key={`${m.role}-${i}`} content={m.content} attachments={m.attachments} />
+                : <div key={`${m.role}-${i}`}>{reply({ content: m.content, tokenCount: m.token_count, files: m.files })}</div>)}
+              {pendingPrompt && <UserMessage content={pendingPrompt} attachments={pendingAttachments} />}
+              {loading && !output && <Thinking />}
+              {showStreamingReply && reply({ content: output, files })}
+            </div>
+          ) : (
+            <div className="mx-auto max-w-5xl">
+              {output ? reply({ content: output, files, showLabel: false })
+                : loading ? <Thinking />
+                : <Greeting text={MESSAGES[msgIndex]} />}
+            </div>
+          )}
+        </div>
+        {hasPreview && previewVisible && (
+          <aside
+            aria-label="HTML preview"
+            className="flex min-h-0 min-w-0 flex-col border-t border-zinc-800 md:border-l md:border-t-0"
+            style={{ flex: `0 0 ${previewCoverage}%` }}
+          >
+            <div className="flex shrink-0 items-center gap-3 border-b border-zinc-800 px-3 py-2">
+              <span className="shrink-0 text-xs font-medium text-zinc-300">Preview</span>
+              <input
+                type="range"
+                min="25"
+                max="60"
+                step="1"
+                value={previewCoverage}
+                onChange={(event) => setPreviewCoverage(Number(event.target.value))}
+                aria-label="Preview pane size"
+                aria-valuetext={`${previewCoverage}% of the available space`}
+                className="h-1 w-full cursor-ew-resize accent-cyan-400"
+              />
+              <span className="shrink-0 font-mono text-[10px] text-zinc-500">{previewCoverage}%</span>
+            </div>
+            <Preview answer={previewAnswer} className="min-h-0 flex-1" />
+          </aside>
         )}
       </div>
 
