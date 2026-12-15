@@ -12,6 +12,7 @@ import TopBar from "./components/TopBar";
 import ProfilePanel from "./components/ProfilePanel";
 import SettingPanel from "./components/SettingPanel";
 import CollectionPanel from "./components/CollectionPanel";
+import Drawer from "./components/Drawer";
 import Tour from "./components/Tour.jsx";
 import { mainSteps, localSteps } from "./components/tours.jsx";
 import { API_BASE as API } from "./api/config";
@@ -415,6 +416,10 @@ function App() {
     setShowHistory(true);
   };
 
+  // One slot per side: switching panels swaps the content instead of stacking drawers.
+  const leftPanel = showHistory ? "history" : showCollection ? "collection" : null;
+  const rightPanel = showProfile ? "profile" : showSettings ? "settings" : showLocal ? "local" : null;
+
   const activePanel =
     showHistory ? "History" : showModels ? "Models" : showProfile ? "Profile"
     : showSettings ? "Settings" : showCollection ? "Collection" : showLocal ? "Local Ollama" : null;
@@ -430,22 +435,27 @@ function App() {
           />
         ))}
       </div>
-      {showHistory && (
-        <HistoryPanel
-          chats={chats}
-          activeChatId={activeChatId}
-          onSelectChat={selectChat}
-          onDeleteChat={deleteChat}
-          onClear={clearChat}
-          onClose={() => setShowHistory(false)}
-          loading={loading || continuingChat}
-        />
-      )}
-      {showModels && <ModelsPanel apiBase={API} onClose={() => setShowModels(false)} />}
-      {showCollection && <CollectionPanel apiBase={API} onClose={() => setShowCollection(false)} />}
+      <Drawer
+        side="left"
+        panel={leftPanel}
+        panels={{
+          history: (
+            <HistoryPanel
+              chats={chats}
+              activeChatId={activeChatId}
+              onSelectChat={selectChat}
+              onDeleteChat={deleteChat}
+              onClear={clearChat}
+              onClose={() => setShowHistory(false)}
+              loading={loading || continuingChat}
+            />
+          ),
+          collection: <CollectionPanel apiBase={API} onClose={() => setShowCollection(false)} />,
+        }}
+      />
 
       <div className="app-main z-10 flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-4 overflow-hidden p-5 overscroll-none">
-        <TopBar status={backendStatus} detail={syncError} />
+        <TopBar status={backendStatus} detail={syncError} mode={executionMode} />
 
         <div className="app-grid grid min-h-0 min-w-0 w-full max-w-[1000px] flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto_auto] gap-x-4">
           <div className="col-start-1 row-start-1 flex min-h-0 flex-col">
@@ -494,7 +504,7 @@ function App() {
           </div>
 
           {/* flex + justify-center puts the input on the output box's centre line. */}
-          <div className="col-start-1 row-start-3 flex min-w-0 justify-center pt-4">
+          <div className="col-start-1 row-start-3 flex min-w-0 flex-col items-center pt-4">
             <InputBar
               input={input}
               onChange={setInput}
@@ -509,13 +519,23 @@ function App() {
               onExecutionModeChange={chooseExecutionMode}
               locked={chatLimitReached || continuingChat}
             />
+            <p className="mt-1.5 hidden text-[11px] text-zinc-500 md:block">
+              Enter to send · Shift+Enter for a new line · type / for tools
+            </p>
           </div>
         </div>
       </div>
 
-      {showProfile && <ProfilePanel apiBase={API} onClose={() => setShowProfile(false)} />}
-      {showSettings && <SettingPanel apiBase={API} onClose={() => setShowSettings(false)} onGuide={() => setTour("main")} />}
-      {showLocal && <LocalSetup onClose={() => setShowLocal(false)} onGuide={() => setTour("local")} />}
+      <Drawer
+        side="right"
+        panel={rightPanel}
+        panels={{
+          profile: <ProfilePanel apiBase={API} onClose={() => setShowProfile(false)} />,
+          settings: <SettingPanel apiBase={API} onClose={() => setShowSettings(false)} onGuide={() => setTour("main")} />,
+          local: <LocalSetup onClose={() => setShowLocal(false)} onGuide={() => setTour("local")} />,
+        }}
+      />
+      {showModels && <ModelsPanel apiBase={API} onClose={() => setShowModels(false)} />}
       <Tour
         open={!!tour}
         onClose={endTour}

@@ -66,7 +66,7 @@ export const localSteps = () => {
       body: "Open a terminal (PowerShell on Windows) and pull a model. Pick one that fits your RAM and GPU: smaller models are faster, bigger ones are smarter.",
       content: (
         <>
-          <Cmd>ollama pull llama3.2</Cmd>
+          <Cmd>ollama pull qwen3.5:4b</Cmd>
           <p className="text-xs text-zinc-400">For code, something like <code className="font-mono text-cyan-300">qwen2.5-coder:7b</code> works well. Check what you have with:</p>
           <Cmd>ollama list</Cmd>
           <p className="text-xs text-zinc-400">Browse more at <Ext href="https://ollama.com/library">ollama.com/library</Ext>.</p>
@@ -149,15 +149,15 @@ export const mainSteps = ({ openModels, openLocal, closeAll }) => {
     {
       onEnter: openModels,
       target: '[data-tour="models-panel"]',
-      placement: "right",
-      title: "Models",
-      body: "Each worker (router, research, coder…) can use a different model. Leave a dropdown on Default if you don't care.",
+      placement: "left",
+      title: "Models & API",
+      body: "Each worker (router, research, coder…) can use a different model. Leave it on the default if you don't care.",
     },
     {
       target: '[data-tour="common-key"]',
-      placement: "right",
+      placement: "bottom",
       title: "API keys (optional)",
-      body: "You never need one. Add a key only if you want a hosted model like OpenAI, Anthropic, Google, Grok or OpenRouter. Pick the provider, paste one key here to share across all workers, or set a separate key per worker below.",
+      body: "You never need one. Add a key only if you want a hosted model like OpenAI, Anthropic, Google, Grok or OpenRouter. Pick the provider and paste one key to share across all workers, or set a separate key per worker on the Workers tab.",
     },
     {
       onEnter: openLocal,

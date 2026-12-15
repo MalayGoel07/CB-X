@@ -39,7 +39,7 @@ function ThoughtsInline({ thought, loading, elapsedMs }) {
 
   const lines = thought ? thought.split("\n") : [];
   const seconds = Math.max(1, Math.round(elapsedMs / 1000));
-  const label = loading ? `Working… ${seconds}s` : `Thought for ${seconds}s`;
+  const label = loading ? `Manager is working… ${seconds}s` : `Completed in ${seconds}s · view activity`;
 
   return (
     <div className="w-full max-w-[1000px] shrink-0 text-xs">      

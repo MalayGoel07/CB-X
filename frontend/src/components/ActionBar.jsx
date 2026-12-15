@@ -12,7 +12,7 @@ function ActionBar({ onNewChat, onHistory, onModels, onProfile, onSettings, load
   ];
 
   const btn =
-    "group relative flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-zinc-700/50 bg-slate-900 text-zinc-300 transition-all duration-300 hover:scale-105 hover:border-blue-500 hover:bg-slate-950 hover:text-white hover:shadow-lg hover:shadow-cyan-500/20 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none";
+    "group relative flex h-[40px] w-[40px] items-center justify-center rounded-xl border border-zinc-700/50 bg-slate-900 text-zinc-300 transition-colors duration-200 hover:border-blue-500 hover:bg-slate-950 hover:text-white active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none";
   const activeCls = "!border-cyan-500/70 !bg-slate-950 !text-cyan-300";
 
   return (
@@ -44,7 +44,7 @@ function ActionBar({ onNewChat, onHistory, onModels, onProfile, onSettings, load
             )}
             <span
               role="tooltip"
-              className="pointer-events-none absolute left-full z-50 ml-3 whitespace-nowrap rounded-md border border-zinc-700 bg-slate-950 px-2 py-1 text-xs text-zinc-200 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+              className="pointer-events-none absolute right-full z-50 mr-3 whitespace-nowrap rounded-md border border-zinc-700 bg-slate-950 px-2 py-1 text-xs text-zinc-200 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
             >
               {label}
             </span>

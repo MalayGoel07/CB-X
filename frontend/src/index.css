@@ -105,16 +105,6 @@ body {
     flex: 1 1 auto;
   }
 
-  .side-panel {
-    position: fixed;
-    inset: 0;
-    height: 100vh;
-    height: 100dvh;
-    width: 100%;
-    max-width: none;
-    border-left: 0;
-    border-right: 0;
-  }
 }
 
 @media (max-width: 380px) {
@@ -217,4 +207,88 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .strip { animation: none; }
+}
+
+
+/* ---------- Drawer (animated side panels) ---------- */
+:root {
+  --drawer-ms: 300ms;
+  --drawer-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.drawer {
+  position: relative;
+  z-index: 50;
+  display: flex;
+  height: 100%;
+  flex-shrink: 0;
+  overflow: hidden;
+  width: var(--drawer-w);
+  animation: drawer-grow var(--drawer-ms) var(--drawer-ease) both;
+  will-change: width;
+}
+
+/* The panel keeps its full width and stays pinned to the edge it slides from. */
+.drawer[data-side="left"] { justify-content: flex-end; }
+.drawer[data-side="right"] { justify-content: flex-start; }
+.drawer[data-state="closing"] {
+  animation: drawer-shrink var(--drawer-ms) var(--drawer-ease) both;
+  pointer-events: none;
+}
+
+.drawer-content {
+  height: 100%;
+  width: var(--drawer-w);
+  flex-shrink: 0;
+  animation: drawer-fade 200ms ease-out both;
+}
+
+.drawer[data-state="closing"] .drawer-content {
+  animation: drawer-fade-out calc(var(--drawer-ms) * 0.6) ease-in both;
+}
+
+@keyframes drawer-grow   { from { width: 0; } to { width: var(--drawer-w); } }
+@keyframes drawer-shrink { from { width: var(--drawer-w); } to { width: 0; } }
+@keyframes drawer-fade     { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drawer-fade-out { from { opacity: 1; } to { opacity: 0; } }
+
+@media (max-width: 768px) {
+  .drawer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    animation-name: drawer-sheet-in;
+    will-change: transform;
+  }
+  .drawer[data-side="right"] { animation-name: drawer-sheet-in-right; }
+  .drawer[data-state="closing"] { animation-name: drawer-sheet-out; }
+  .drawer[data-side="right"][data-state="closing"] { animation-name: drawer-sheet-out-right; }
+  .drawer-content { width: 100%; }
+}
+
+@keyframes drawer-sheet-in        { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes drawer-sheet-in-right  { from { transform: translateX(100%); }  to { transform: none; } }
+@keyframes drawer-sheet-out       { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes drawer-sheet-out-right { from { transform: none; } to { transform: translateX(100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer, .drawer-content { animation-duration: 1ms !important; }
+}
+
+
+/* ---------- Modal (settings-style dialogs) ---------- */
+.modal-backdrop { animation: modal-fade 180ms ease-out both; }
+.modal-panel { animation: modal-pop 240ms var(--drawer-ease) both; }
+.modal-backdrop[data-closing] { animation: modal-fade-out 160ms ease-in both; pointer-events: none; }
+.modal-backdrop[data-closing] .modal-panel { animation: modal-pop-out 160ms ease-in both; }
+
+@keyframes modal-fade     { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes modal-pop      { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes modal-pop-out  { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(0.98); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-backdrop, .modal-panel { animation-duration: 1ms !important; }
 }

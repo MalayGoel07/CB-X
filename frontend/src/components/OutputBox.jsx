@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowLeft, ArrowRight, Check, Copy, Download, Eye, EyeOff, FileText, Loader2, RotateCw, Sparkles, Image as ImageIcon, Paperclip } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, Eye, EyeOff, FileText, Loader2, RotateCw, Route, Search, PenLine, Code, Sigma, Image as ImageIcon, Paperclip } from "lucide-react";
 import Preview from "./Preview";
 
-const MESSAGES = [
-  "The One Piece is Real!", "Work Hard bud!", "Need Help?",
-  "How can I assist you today?", "What are your today's goals?", "Keep Going! Keep Growing!",
+const WORKERS = [
+  { label: "Research", Icon: Search },
+  { label: "Writing", Icon: PenLine },
+  { label: "Code", Icon: Code },
+  { label: "Maths", Icon: Sigma },
 ];
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400";
 const ico = "h-3.5 w-3.5 shrink-0";
@@ -167,12 +169,24 @@ const Thinking = () => (
   </div>
 );
 
-const Greeting = ({ text }) => (
-  <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-3 text-center">
-    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-400">
-      <Sparkles className="h-5 w-5" aria-hidden="true" />
+const Greeting = () => (
+  <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-4 px-4 text-center">
+    <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-slate-800 text-blue-400 ring-1 ring-zinc-700">
+      <Route className="h-5 w-5" aria-hidden="true" />
     </span>
-    <p className="text-lg font-medium text-zinc-100">{text}</p>
+    <div>
+      <h2 className="text-xl font-semibold text-zinc-100">How can I help today?</h2>
+      <p className="mx-auto mt-1.5 max-w-md text-sm leading-6 text-zinc-400">
+        CB-X reads your request, hands it to the right specialist and returns one combined answer.
+      </p>
+    </div>
+    <ul className="flex flex-wrap justify-center gap-2" aria-label="Specialist workers">
+      {WORKERS.map(({ label, Icon }) => (
+        <li key={label} className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-slate-950 px-3 py-1 text-xs text-zinc-300">
+          <Icon className="h-3.5 w-3.5 text-blue-400" aria-hidden="true" />{label}
+        </li>
+      ))}
+    </ul>
   </div>
 );
 
@@ -184,17 +198,10 @@ function OutputBox({
   chatLimitReached = false, onContinueInNewChat, continuingChat = false, continueError = "",
 }) {
   const [copied, copy] = useCopy(output);
-  const [msgIndex, setMsgIndex] = useState(() => Math.floor(Math.random() * MESSAGES.length));
   const [previewCoverage, setPreviewCoverage] = useState(40);
   const [previewVisible, setPreviewVisible] = useState(true);
   const scrollRef = useRef(null);
   const stickToBottom = useRef(true);
-
-  useEffect(() => {
-    if (output || loading) return;
-    const id = setInterval(() => setMsgIndex((i) => (i + 1) % MESSAGES.length), 3000);
-    return () => clearInterval(id);
-  }, [output, loading]);
 
   // A new prompt always jumps to the bottom.
   useEffect(() => { if (pendingPrompt) stickToBottom.current = true; }, [pendingPrompt]);
@@ -224,7 +231,7 @@ function OutputBox({
     }`;
 
   return (
-    <div className="flex min-h-0 max-h-[900px] w-full min-w-0 flex-col self-stretch overflow-hidden rounded-[20px] bg-slate-900">
+    <div className="flex min-h-0 max-h-[900px] w-full min-w-0 flex-1 flex-col self-stretch overflow-hidden rounded-[20px] border border-zinc-800 bg-slate-900">
     {(conversation || output) && (
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-800 px-4 py-2">
           {conversation ? (
@@ -310,10 +317,10 @@ function OutputBox({
               {showStreamingReply && reply({ content: output, files })}
             </div>
           ) : (
-            <div className="mx-auto max-w-5xl">
+            <div className="mx-auto h-full max-w-5xl">
               {output ? reply({ content: output, files, showLabel: false })
                 : loading ? <Thinking />
-                : <Greeting text={MESSAGES[msgIndex]} />}
+                : <Greeting />}
             </div>
           )}
         </div>
