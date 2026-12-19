@@ -19,7 +19,7 @@ const req = async (url, opts) => {
   return r;
 };
 
-function CollectionPanel({ apiBase, onClose }) {
+function CollectionPanel({ apiBase, onClose, embedded = false }) {
   const [files, setFiles] = useState([]);
   const [status, setStatus] = useState("loading"); // loading | ready | error
   const [busyId, setBusyId] = useState(null);
@@ -63,16 +63,16 @@ function CollectionPanel({ apiBase, onClose }) {
   );
 
   return (
-    <div className="box-border flex h-full w-full flex-col overflow-hidden border-r border-zinc-800 bg-slate-900 p-5 backdrop-blur-xl">
+    <div className={`box-border flex h-full w-full flex-col overflow-hidden ${embedded ? "" : "border-r border-zinc-800 bg-slate-900 p-5 backdrop-blur-xl"}`}>
       <div className="flex items-center justify-between py-2">
-        <span className="text-[18px] font-medium uppercase tracking-widest text-blue-500">Collection</span>
+        <span className="text-[18px] font-medium uppercase tracking-widest text-blue-500">{embedded ? "Documents" : "Collection"}</span>
         <div className="flex items-center gap-1">
           <button onClick={refresh} disabled={status === "loading"} aria-label="Refresh files" title="Refresh" className={`${iconBtn} hover:text-cyan-300`}>
             <RefreshCw className={`h-4 w-4 ${status === "loading" ? "animate-spin motion-reduce:animate-none" : ""}`} aria-hidden="true" />
           </button>
-          <button onClick={onClose} aria-label="Close collection" className={`${iconBtn} hover:text-red-400`}>
+          {!embedded && <button onClick={onClose} aria-label="Close collection" className={`${iconBtn} hover:text-red-400`}>
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </button>}
         </div>
       </div>
 

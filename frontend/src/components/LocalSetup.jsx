@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  X, Cpu, Route, Search, Code, PenLine, Sigma, Plug, CheckCircle2, AlertCircle,
+  X, Cpu, Route, Search, Code, PenLine, Sigma, Image as ImageIcon, Plug, CheckCircle2, AlertCircle,
   Loader2, Copy, Check, Terminal,
 } from "lucide-react";
 import {
@@ -8,8 +8,9 @@ import {
 } from "../api/localBase";
 import { LS } from "../api/config";
 
-const ROLES = ["router", "research", "writer", "coder", "maths"];
-const ROLE_ICONS = { router: Route, research: Search, coder: Code, writer: PenLine, maths: Sigma };
+const ROLES = ["router", "research", "writer", "coder", "maths", "image"];
+const REQUIRED_ROLES = ROLES.filter((role) => role !== "image");
+const ROLE_ICONS = { router: Route, research: Search, coder: Code, writer: PenLine, maths: Sigma, image: ImageIcon };
 
 const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400";
 const inputCls = `min-w-0 flex-1 rounded-lg border border-zinc-700 bg-slate-950 px-2.5 py-1.5 font-mono text-xs text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-blue-500`;
@@ -89,7 +90,7 @@ sudo systemctl restart ollama`,
   );
 }
 
-export default function LocalSetup({ onClose, onGuide }) {
+export default function LocalSetup({ onClose, onGuide, embedded = false }) {
   const [on, setOn] = useState(isLocalMode());
   const [url, setUrl] = useState(ollamaUrl());
   const [models, setModels] = useState([]);
@@ -102,6 +103,17 @@ export default function LocalSetup({ onClose, onGuide }) {
     try {
       const list = await listLocalModels();
       setModels(list);
+      setLocalCfg((current) => {
+        const next = { ...current };
+        let changed = false;
+        ROLES.forEach((role) => {
+          if (next[role] && !list.includes(next[role])) {
+            next[role] = "";
+            changed = true;
+          }
+        });
+        return changed ? next : current;
+      });
       setStatus("ok");
     } catch {
       setStatus("fail");
@@ -122,24 +134,24 @@ export default function LocalSetup({ onClose, onGuide }) {
     location.reload();
   }
 
-  const ready = ROLES.every((role) => cfg[role]);
+  const ready = REQUIRED_ROLES.every((role) => cfg[role]);
 
   return (
-    <div data-tour="local-panel" className="models-scrollbar box-border flex h-full w-full flex-col overflow-x-hidden overflow-y-auto border-l border-zinc-800 bg-slate-900 p-4">
-      <div className="mb-5 flex items-center justify-between">
+    <div data-tour="local-panel" className={`models-scrollbar box-border flex h-full w-full flex-col overflow-x-hidden overflow-y-auto ${embedded ? "" : "border-l border-zinc-800 bg-slate-900 p-4"}`}>
+      {!embedded && <div className="mb-5 flex items-center justify-between">
         <span className="text-[18px] font-medium uppercase tracking-widest text-blue-500">Local mode</span>
         {onClose && (
           <button onClick={onClose} aria-label="Close local setup" className={`flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:text-red-400 ${focusRing}`}>
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         )}
-      </div>
+      </div>}
 
-      <p className="mb-3 text-xs text-zinc-400">Run the workers on your own Ollama instead of the server.</p>
+      {!embedded && <p className="mb-3 text-xs text-zinc-400">Run the workers on your own Ollama instead of the server.</p>}
       {onGuide && (
         <button
           onClick={onGuide}
-          className={`mb-4 self-start rounded-lg border border-cyan-500/50 px-3 py-1.5 text-xs text-cyan-300 transition-colors hover:bg-cyan-500/10 ${focusRing}`}
+          className={`mb-4 self-start rounded-lg border border-sky-200/40 bg-sky-300/10 px-3 py-1.5 text-xs text-sky-200 transition-colors hover:border-sky-200/70 hover:bg-sky-300/20 ${focusRing}`}
         >
           Setup guide
         </button>
@@ -226,7 +238,7 @@ export default function LocalSetup({ onClose, onGuide }) {
                   onChange={(e) => setLocalCfg({ ...cfg, [role]: e.target.value })}
                   className="w-full rounded-lg border border-zinc-700 bg-slate-950 px-2.5 py-1.5 font-mono text-xs text-zinc-100 outline-none focus:border-blue-500"
                 >
-                  <option value="">Select a model</option>
+                  <option value="">{role === "image" ? "No image model selected" : "Select a model"}</option>
                   {models.map((model) => <option key={model} value={model}>{model}</option>)}
                 </select>
               </li>
@@ -245,7 +257,7 @@ export default function LocalSetup({ onClose, onGuide }) {
         <button
           onClick={save}
           disabled={on && !ready}
-          className={`rounded-xl border border-cyan-500/50 px-3 py-2 text-sm text-cyan-300 transition-colors hover:bg-cyan-500/10 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
+          className={`rounded-xl border border-sky-200/40 bg-sky-300/80 px-3 py-2 text-sm font-medium text-slate-950 transition-colors hover:bg-sky-200 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
         >
           Save changes
         </button>

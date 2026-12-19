@@ -19,7 +19,11 @@ local Ollama inference.
 - Preview generated websites from fenced `html`, `css`, and `js` code blocks.
 - Configure hosted provider API keys per worker or use a shared key, or run
   workers locally with Ollama and select an installed model for each role.
+- Configure a dedicated image worker for hosted and local image analysis.
 - Use `/calc` for arithmetic and `/time` for the current time in a timezone.
+- Use `/memorize` to save a writer-generated summary of the current chat. Use
+  `/usememo <query>` to retrieve relevant passages from saved memos and answer
+  the query with those passages as context. Up to 50 memos are retained per user.
 - Guided first-run tutorial and responsive layouts for desktop and smaller
   screens.
 - JWT authentication, editable profile instructions, and MongoDB persistence.
@@ -191,6 +195,10 @@ files.
 | `GET` / `POST` | `/history` | Read or save chat history |
 | `GET` / `POST` | `/chats` | Read or save chat sessions |
 | `POST` | `/chats/summarize` | Summarize a conversation for a new-chat handoff |
+| `GET` / `POST` | `/me/memos` | List saved memos or create one from a chat summary |
+| `POST` | `/me/memos/save` | Save a summary produced by the browser's local writer |
+| `POST` | `/me/memos/search` | Retrieve relevant passages from saved memos |
+| `DELETE` | `/me/memos/{memo_id}` | Delete a saved memo |
 | `GET` | `/models` | List configured worker models |
 | `GET` / `PUT` | `/me/models` | Read or save model/API-key settings |
 | `GET` | `/models/installed` | List installed local models |

@@ -8,9 +8,10 @@ from collections import defaultdict,deque
 from db import users_collection,files_collection,load_file,show_files,delete_file,file_name,save_file
 from urllib.parse import quote
 from doc_agent import MIME
-from general import M_CODER,M_MATH,M_MERGER,M_RESEARCH,M_ROUTER,M_WRITER,Message,orchestrate,read_file_content,DEFAULT_MODELS,installed_models,norm_model,summarize_conversation
+from general import Message,orchestrate,read_file_content,DEFAULT_MODELS,installed_models,norm_model,summarize_conversation,summarize_memo
 from doc_agent import build_document,detect_format
 from tool_router import run_command
+from memo_search import search_memos
 from security import Token,UserSignup,authenticate_user,create_access_token,get_password_hash,get_current_active_user,User
 from datetime import timedelta
 from typing import List,Annotated
@@ -61,6 +62,15 @@ class ChatsUpdate(BaseModel):
 class ChatSummaryRequest(BaseModel):
     messages:List[Message]=Field(...,min_length=1,max_length=512)
 
+class MemoRequest(BaseModel):
+    messages:List[Message]=Field(...,min_length=1,max_length=512)
+
+class MemoSearchRequest(BaseModel):
+    query:str=Field(...,min_length=1,max_length=2000)
+
+class MemoContentRequest(BaseModel):
+    content:str=Field(...,min_length=1,max_length=40000)
+
 class DocumentRequest(BaseModel):
     message:str=Field(...,min_length=1)
     markdown:str=Field(...,min_length=1)
@@ -71,7 +81,7 @@ async def root():
 
 @app.get("/models")
 async def get_models():
-    return {"models":[{"role":"Router","model":M_ROUTER},{"role":"Research","model":M_RESEARCH},{"role":"Writer","model":M_WRITER},{"role":"Coder","model":M_CODER},{"role":"Maths","model":M_MATH},{"role":"Merger","model":M_MERGER}]}
+    return {"models":[{"role":role,"model":model} for role,model in DEFAULT_MODELS.items()]}
 
 @app.post("/auth/login")
 async def login(form_data:Annotated[OAuth2PasswordRequestForm,Depends()])->Token:
@@ -209,6 +219,49 @@ async def summarize_chat(data:ChatSummaryRequest,current_user:Annotated[User,Dep
     except ValueError as error:
         raise HTTPException(503,str(error)) from error
     return {"summary":summary}
+
+MAX_USER_MEMOS=50
+
+def store_user_memo(username:str,content:str):
+    memo={"id":str(uuid4()),"content":content.strip(),"created":int(time.time()*1000)}
+    users_collection.update_one(
+        {"username":username},
+        {"$push":{"memos":{"$each":[memo],"$slice":-MAX_USER_MEMOS}}},
+    )
+    return memo
+
+@app.get("/me/memos")
+async def get_memos(current_user:Annotated[User,Depends(get_current_active_user)]):
+    user=users_collection.find_one({"username":current_user.username},{"memos":1}) or {}
+    return {"memos":user.get("memos",[])}
+
+@app.post("/me/memos/search")
+async def find_memo_passages(data:MemoSearchRequest,current_user:Annotated[User,Depends(get_current_active_user)]):
+    user=users_collection.find_one({"username":current_user.username},{"memos":1}) or {}
+    matches=search_memos(user.get("memos",[]),data.query)
+    return {"matches":matches}
+
+@app.post("/me/memos")
+async def create_memo(data:MemoRequest,current_user:Annotated[User,Depends(get_current_active_user)]):
+    user_doc=users_collection.find_one({"username":current_user.username},{"models":1,"model_keys":1}) or {}
+    try:
+        summary=await summarize_memo(data.messages,user_doc.get("models") or None,user_doc.get("model_keys") or None)
+    except ValueError as error:
+        raise HTTPException(503,str(error)) from error
+    memo=store_user_memo(current_user.username,summary)
+    return {"memo":memo,"limit":MAX_USER_MEMOS,"source":"server"}
+
+@app.post("/me/memos/save")
+async def save_memo_content(data:MemoContentRequest,current_user:Annotated[User,Depends(get_current_active_user)]):
+    memo=store_user_memo(current_user.username,data.content)
+    return {"memo":memo,"limit":MAX_USER_MEMOS,"source":"local"}
+
+@app.delete("/me/memos/{memo_id}")
+async def delete_memo(memo_id:str,current_user:Annotated[User,Depends(get_current_active_user)]):
+    result=users_collection.update_one({"username":current_user.username},{"$pull":{"memos":{"id":memo_id}}})
+    if result.modified_count == 0:
+        raise HTTPException(404,"Memo not found")
+    return {"message":"Memo deleted"}
 
 @app.get("/files")
 async def show_user_files(current_user:Annotated[User,Depends(get_current_active_user)]):

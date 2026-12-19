@@ -8,6 +8,8 @@ const TAG_DOTS = {
   Coder: "bg-blue-400",
   Writer: "bg-yellow-300",
   Researcher: "bg-slate-400",
+  Image: "bg-fuchsia-400",
+  ImageRed: "bg-fuchsia-400",
   Final: "bg-teal-400",
 };
 
@@ -21,7 +23,7 @@ function parseLine(line) {
   return { tag: null, text: line };
 }
 
-function ThoughtsInline({ thought, loading, elapsedMs }) {
+function ThoughtsInline({ thought, loading, memorizing = false, elapsedMs }) {
   const [open, setOpen] = useState(false);
   const logRef = useRef(null);
   const stickToBottom = useRef(true);
@@ -39,13 +41,15 @@ function ThoughtsInline({ thought, loading, elapsedMs }) {
 
   const lines = thought ? thought.split("\n") : [];
   const seconds = Math.max(1, Math.round(elapsedMs / 1000));
-  const label = loading ? `Manager is working… ${seconds}s` : `Completed in ${seconds}s · view activity`;
+  const label = memorizing
+    ? "Writer is memorizing this chat…"
+    : loading ? `Manager is working… ${seconds}s` : `Completed in ${seconds}s · view activity`;
 
   return (
     <div className="w-full max-w-[1000px] shrink-0 text-xs">      
     <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="thoughts-inline" className="flex items-center gap-1.5 font-medium text-zinc-400 transition-colors hover:text-cyan-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded"  >
         <ChevronRight className={`h-3.5 w-3.5 transition-transform motion-reduce:transition-none ${open ? "rotate-90" : ""}`} aria-hidden="true"/>
-        {loading && (<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400 motion-reduce:animate-none" aria-hidden="true" />)}{label}
+        {(loading || memorizing) && (<span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-400 motion-reduce:animate-none" aria-hidden="true" />)}{label}
       </button>
 
       {open && (
@@ -60,7 +64,7 @@ function ThoughtsInline({ thought, loading, elapsedMs }) {
           className="mt-2 ml-1.5 max-h-40 overflow-y-auto border-l border-zinc-700 pl-3 pr-2 leading-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
         >
           {lines.length === 0 ? (
-            <p className="text-zinc-400">Waiting for the models…</p>
+            <p className="text-zinc-400">{memorizing ? "Summarizing and saving this chat with the writer…" : "Waiting for the models…"}</p>
           ) : (
             <ul>
               {lines.map((line, i) => {

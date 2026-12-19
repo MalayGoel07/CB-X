@@ -1,14 +1,12 @@
-import { Plus, History, Cpu, User, Settings, FolderOpen, Laptop } from "lucide-react";
+import { Plus, Cpu, User, Settings, FolderOpen } from "lucide-react";
 
-function ActionBar({ onNewChat, onHistory, onModels, onProfile, onSettings, loading, onCollection, onLocal, active = null, badges = {} }) {
+function ActionBar({ onNewChat, onModels, onProfile, onSettings, loading, onCollection, active = null, badges = {} }) {
   const items = [
     { label: "New chat", Icon: Plus, onClick: onNewChat, disabled: loading, panel: false },
-    { label: "History", Icon: History, onClick: onHistory },
     { label: "Models", Icon: Cpu, onClick: onModels },
     { label: "Profile", Icon: User, onClick: onProfile },
     { label: "Settings", Icon: Settings, onClick: onSettings },
     { label: "Collection", Icon: FolderOpen, onClick: onCollection },
-    { label: "Local Ollama", Icon: Laptop, onClick: onLocal },
   ];
 
   const btn =
@@ -26,7 +24,7 @@ function ActionBar({ onNewChat, onHistory, onModels, onProfile, onSettings, load
         return (
           <button
             key={label}
-            data-tour={label === "New chat" ? "new-chat" : label === "History" ? "history" : undefined}
+            data-tour={label === "New chat" ? "new-chat" : label === "Collection" ? "collection" : undefined}
             onClick={onClick}
             disabled={disabled}
             aria-label={count ? `${label}, ${count}` : label}

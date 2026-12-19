@@ -170,7 +170,7 @@ function SettingPanel({ apiBase, onClose, onGuide }) {
       <div className="px-1 py-4">
         <button
           onClick={onGuide}
-          className={`mb-3 h-[44px] w-full rounded-xl border border-cyan-500/50 text-sm font-medium text-cyan-300 transition-colors hover:bg-cyan-500/10 ${focusRing}`}
+          className={`mb-3 h-[44px] w-full rounded-xl border border-sky-200/40 bg-sky-300/10 text-sm font-medium text-sky-200 transition-colors hover:border-sky-200/70 hover:bg-sky-300/20 ${focusRing}`}
         >
           Take the tour
         </button>

@@ -36,7 +36,7 @@ const guessOs = () => {
   return /Mac/i.test(ua) ? "mac" : /Linux|X11/i.test(ua) ? "linux" : "windows";
 };
 
-/* ---------- Local LLM guide (also used standalone from the Local panel) ---------- */
+/* ---------- Local LLM guide (shown from Models > Local mode) ---------- */
 export const localSteps = () => {
   const origin = window.location.origin;
   const os = guessOs();
@@ -66,7 +66,7 @@ export const localSteps = () => {
       body: "Open a terminal (PowerShell on Windows) and pull a model. Pick one that fits your RAM and GPU: smaller models are faster, bigger ones are smarter.",
       content: (
         <>
-          <Cmd>ollama pull qwen3.5:4b</Cmd>
+          <Cmd>{"ollama pull <model-name>"}</Cmd>
           <p className="text-xs text-zinc-400">For code, something like <code className="font-mono text-cyan-300">qwen2.5-coder:7b</code> works well. Check what you have with:</p>
           <Cmd>ollama list</Cmd>
           <p className="text-xs text-zinc-400">Browse more at <Ext href="https://ollama.com/library">ollama.com/library</Ext>.</p>
@@ -104,13 +104,13 @@ export const localSteps = () => {
       target: '[data-tour="local-roles"]',
       placement: "left",
       title: "6. Pick a model for each role",
-      body: "Once connected, each role (router, research, writer, coder, maths) gets a dropdown of your installed models. Using the same model for all of them is fine. Press Save and the page reloads in local mode.",
+      body: "Once connected, each role (router, research, writer, coder, maths, and image) gets a dropdown of your installed models. Choose an image model to analyze attachments; there is no image model selected by default. Press Save and the page reloads in local mode.",
     },
   ];
 };
 
 /* ---------- Main first-visit tour ---------- */
-export const mainSteps = ({ openModels, openLocal, closeAll }) => {
+export const mainSteps = ({ openModels, openLocal, openCollection, closeAll }) => {
   const base = { onEnter: closeAll };
   return [
     {
@@ -130,7 +130,7 @@ export const mainSteps = ({ openModels, openLocal, closeAll }) => {
       target: '[data-tour="mode"]',
       placement: "top",
       title: "Choose how it answers",
-      body: "Choose API for hosted models or Local model for your Ollama setup. You can change it for each message.",
+      body: "Choose API for hosted models or Local model for Ollama. You can change this for each message; configure local models in Models → Local mode.",
     },
     {
       ...base,
@@ -141,17 +141,37 @@ export const mainSteps = ({ openModels, openLocal, closeAll }) => {
     },
     {
       ...base,
-      target: '[data-tour="history"]',
+      target: '[data-tour="collection"]',
       placement: "left",
-      title: "History",
-      body: "Reopen or delete any previous chat.",
+      title: "Collection",
+      body: "Open this page for generated documents, saved memos, and your chat history.",
+    },
+    {
+      ...base,
+      onEnter: () => openCollection("documents"),
+      target: '[data-tour="collection-documents"]',
+      placement: "right",
+      title: "Your collection",
+      body: "Documents, saved memos, and chat history now live together here. Browse generated files in Documents.",
+    },
+    {
+      target: '[data-tour="collection-memos"]',
+      placement: "right",
+      title: "Saved memos",
+      body: "Open Memos to review and delete saved chat summaries. Use /memorize in a chat to add one.",
+    },
+    {
+      target: '[data-tour="collection-history"]',
+      placement: "right",
+      title: "Chat history",
+      body: "Find, reopen, or delete previous chats from the History tab.",
     },
     {
       onEnter: openModels,
       target: '[data-tour="models-panel"]',
       placement: "left",
       title: "Models & API",
-      body: "Each worker (router, research, coder…) can use a different model. Leave it on the default if you don't care.",
+      body: "Each worker, including the image analyzer, can use a different model. Set its hosted provider and model on the Workers tab. Models start unselected until you choose them.",
     },
     {
       target: '[data-tour="common-key"]',
@@ -161,10 +181,10 @@ export const mainSteps = ({ openModels, openLocal, closeAll }) => {
     },
     {
       onEnter: openLocal,
-      target: '[data-tour="local-panel"]',
+      target: '[data-tour="model-local-tab"]',
       placement: "left",
       title: "Local models",
-      body: "This panel switches the app to your own Ollama. Here's the full setup, step by step.",
+      body: "Local model setup lives in the Models page alongside API keys and worker settings. Open this tab for the Ollama setup guide.",
     },
     ...localSteps(),
   ];

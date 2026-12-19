@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  X, Cpu, Route, Search, Code, PenLine, Sigma, Merge, RotateCw, RotateCcw,
+  X, Cpu, Route, Search, Code, PenLine, Sigma, Merge, RotateCw, RotateCcw, Laptop, Image as ImageIcon,
   KeyRound, Eye, EyeOff, ChevronDown, Users, Loader2,
 } from "lucide-react";
 import { isLocalMode, listLocalModels } from "../api/localBase";
+import LocalSetup from "./LocalSetup";
 import { useToast, focusRing } from "./ui";
 
 /* ---------- static info ---------- */
@@ -23,6 +24,7 @@ const ROLE_INFO = {
   Writer: { Icon: PenLine, blurb: "Drafts text and documents." },
   Coder: { Icon: Code, blurb: "Writes, explains and fixes code." },
   Maths: { Icon: Sigma, blurb: "Handles calculations and step-by-step reasoning." },
+  Image: { Icon: ImageIcon, blurb: "Analyzes attached images and extracts visual details." },
   Merger: { Icon: Merge, blurb: "Combines the workers' output into the final answer." },
 };
 const infoFor = (role) => {
@@ -35,6 +37,7 @@ const infoFor = (role) => {
 const TABS = [
   { id: "api", label: "API key", Icon: KeyRound, blurb: "Optional. Connect a hosted provider for every worker at once." },
   { id: "workers", label: "Workers", Icon: Users, blurb: "Choose the model each worker uses, or give one worker its own key." },
+  { id: "local", label: "Local mode", Icon: Laptop, blurb: "Connect Ollama and select a local model for each worker." },
 ];
 
 /* ---------- shared bits ---------- */
@@ -103,13 +106,13 @@ const Chip = ({ tone = "muted", children }) => {
 
 /* ---------- main ---------- */
 
-function ModelsPanel({ apiBase, onClose }) {
+function ModelsPanel({ apiBase, onClose, onGuide, initialTab = "api" }) {
   const toast = useToast();
   const localMode = isLocalMode();
   const dialogRef = useRef(null);
   const closeTimer = useRef();
 
-  const [tab, setTab] = useState("api");
+  const [tab, setTab] = useState(initialTab);
   const [closing, setClosing] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
 
@@ -274,8 +277,10 @@ function ModelsPanel({ apiBase, onClose }) {
         const value = draft[role] ?? "";
         const own = ownKey(role);
         const keyed = hasApiKey(role);
+        const staleLocalModel = localMode && !keyed && Boolean(value) && !installed.includes(value);
+        const displayedValue = staleLocalModel ? "" : value;
         const expanded = openKeys[role] || Boolean(own);
-        const options = [...new Set([(localMode ? def : ""), ...(localMode ? installed : []), value].filter(Boolean))];
+        const options = [...new Set([(localMode && def && installed.includes(def) ? def : ""), ...(localMode ? installed : []), (!staleLocalModel ? value : "")].filter(Boolean))];
         return (
           <li key={role} className="rounded-xl border border-zinc-700 bg-slate-950 p-3.5">
             <div className="flex items-start gap-3">
@@ -287,7 +292,7 @@ function ModelsPanel({ apiBase, onClose }) {
                   <label htmlFor={`m-${role}`} className="text-sm font-medium text-zinc-100">{role}</label>
                   {own ? <Chip tone="info">Own key · {providerLabel(providerDraft[role] || "openai")}</Chip>
                     : commonKey.trim() ? <Chip tone="ok">Shared key</Chip>
-                    : custom ? <Chip tone="info">Custom model</Chip> : null}
+                    : custom && !staleLocalModel ? <Chip tone="info">Custom model</Chip> : null}
                 </div>
                 {blurb && <p className="mt-0.5 text-xs text-zinc-400">{blurb}</p>}
               </div>
@@ -297,7 +302,7 @@ function ModelsPanel({ apiBase, onClose }) {
               {keyed ? (
                 <input
                   id={`m-${role}`}
-                  value={value}
+                  value={displayedValue}
                   onChange={(e) => setDraft((d) => ({ ...d, [role]: e.target.value }))}
                   placeholder="Provider default model"
                   spellCheck={false}
@@ -307,11 +312,11 @@ function ModelsPanel({ apiBase, onClose }) {
               ) : (
                 <select
                   id={`m-${role}`}
-                  value={value}
+                  value={displayedValue}
                   onChange={(e) => setDraft((d) => ({ ...d, [role]: e.target.value }))}
                   className={`${field} font-mono text-xs`}
                 >
-                  <option value="">{localMode && def ? `Local default (${def})` : "Use default"}</option>
+                  <option value="">No model selected</option>
                   {options.map((m) => <option key={m} value={m}>{m}</option>)}
                 </select>
               )}
@@ -326,6 +331,7 @@ function ModelsPanel({ apiBase, onClose }) {
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
+            {staleLocalModel && <p role="status" className="mt-2 text-xs text-amber-300">A saved model is not installed locally. Choose an installed model or reset this setting.</p>}
 
             <button
               type="button"
@@ -388,6 +394,7 @@ function ModelsPanel({ apiBase, onClose }) {
                   key={id}
                   role="tab"
                   id={`tab-${id}`}
+                  data-tour={id === "local" ? "model-local-tab" : undefined}
                   aria-selected={active}
                   aria-controls="models-tabpanel"
                   onClick={() => setTab(id)}
@@ -422,12 +429,14 @@ function ModelsPanel({ apiBase, onClose }) {
           </header>
 
           <div id="models-tabpanel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="models-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pb-5">
-            {status === "loading" && (
+            {tab === "local" ? (
+              <LocalSetup embedded onClose={() => setTab("workers")} onGuide={onGuide} />
+            ) : status === "loading" && (
               <div className="space-y-3" aria-busy="true" aria-label="Loading models">
                 {[0, 1, 2].map((i) => <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-950 motion-reduce:animate-none" />)}
               </div>
             )}
-            {status === "error" && (
+            {tab !== "local" && status === "error" && (
               <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-4">
                 <p className="text-sm text-red-400">Unable to load your model settings.</p>
                 <button onClick={retry} className={`mt-2 inline-flex items-center gap-1.5 rounded text-xs text-zinc-300 transition-colors hover:text-cyan-300 ${focusRing}`}>
@@ -435,10 +444,10 @@ function ModelsPanel({ apiBase, onClose }) {
                 </button>
               </div>
             )}
-            {status === "ready" && (tab === "api" ? apiTab : workersTab)}
+            {tab !== "local" && status === "ready" && (tab === "api" ? apiTab : workersTab)}
           </div>
 
-          {status === "ready" && (
+          {tab !== "local" && status === "ready" && (
             <footer className="shrink-0 border-t border-zinc-800 px-5 py-3">
               {confirmDiscard ? (
                 <div role="alertdialog" aria-label="Discard unsaved changes" className="flex flex-wrap items-center justify-between gap-3">
@@ -467,7 +476,7 @@ function ModelsPanel({ apiBase, onClose }) {
                     <button
                       onClick={save}
                       disabled={!dirty || saving}
-                      className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-slate-400 to-slate-500 px-4 py-2 text-sm font-semibold text-slate-950 transition-all hover:from-slate-300 hover:to-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex items-center gap-2 rounded-xl border border-sky-200/40 bg-sky-300/80 px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-sky-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {saving && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
                       {saving ? "Saving…" : "Save changes"}

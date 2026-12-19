@@ -138,7 +138,6 @@ export default function CBXLanding() {
         </span>
         <div className="hidden items-center gap-8 text-sm text-gray-400 md:flex">
           <a href="#features" className={`rounded transition-colors hover:text-white ${focusRing}`}>How it works</a>
-          <a href="#models" className={`rounded transition-colors hover:text-white ${focusRing}`}>Models</a>
         </div>
         <button onClick={getStarted} className={`rounded-lg bg-[#64748b] px-4 py-1.5 text-sm text-white transition-colors hover:bg-[#7c93ad] ${focusRing}`}>
           Get started

@@ -5,7 +5,7 @@ import { groupChats } from "../hooks/useChats";
 
 const messageCount = (n) => (n === 0 ? "No messages yet" : `${n} ${n === 1 ? "message" : "messages"}`);
 
-function HistoryPanel({ chats, activeChatId, onSelectChat, onDeleteChat, onClear, onClose, loading }) {
+function HistoryPanel({ chats, activeChatId, onSelectChat, onDeleteChat, onClear, onClose, loading, embedded = false }) {
   const [query, setQuery] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
 
@@ -19,7 +19,7 @@ function HistoryPanel({ chats, activeChatId, onSelectChat, onDeleteChat, onClear
   const q = query.trim();
 
   return (
-    <div className="box-border flex h-full w-full flex-col overflow-hidden border-r border-zinc-800 bg-slate-900 p-5 backdrop-blur-xl">
+    <div className={`box-border flex h-full w-full flex-col overflow-hidden ${embedded ? "" : "border-r border-zinc-800 bg-slate-900 p-5 backdrop-blur-xl"}`}>
       <div className="flex items-center justify-between py-2">
         <span className="text-[18px] font-medium uppercase tracking-widest text-blue-500">Chats</span>
         <div className="flex items-center gap-1">
@@ -30,9 +30,9 @@ function HistoryPanel({ chats, activeChatId, onSelectChat, onDeleteChat, onClear
           >
             Clear all
           </button>
-          <button onClick={onClose} aria-label="Close chats" className={`${iconBtn} hover:text-red-400`}>
+          {!embedded && <button onClick={onClose} aria-label="Close chats" className={`${iconBtn} hover:text-red-400`}>
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </button>}
         </div>
       </div>
 

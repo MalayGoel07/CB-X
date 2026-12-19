@@ -181,7 +181,7 @@ function ProfilePanel({ apiBase, onClose }) {
           <button
             type="submit"
             disabled={!loaded || !dirty || saving}
-            className="flex h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-slate-400 to-slate-500 text-sm font-semibold text-slate-950 shadow-lg shadow-slate-950/30 transition-all duration-200 hover:from-slate-300 hover:to-slate-400 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+            className="flex h-[46px] w-full items-center justify-center gap-2 rounded-xl border border-sky-200/40 bg-sky-300/80 text-sm font-semibold text-slate-950 shadow-lg shadow-slate-950/30 transition-colors hover:bg-sky-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-200 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {saving ? "Saving…" : "Save changes"}

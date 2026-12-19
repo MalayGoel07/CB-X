@@ -5,6 +5,8 @@ const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
 const MAX_ATTACHMENTS = 5;
 const MAX_INPUT_HEIGHT = 160;
 const SLASH_COMMANDS = [
+  { command: "/usememo", description: "Answer a query using relevant saved memo passages", example: "/usememo What are my project constraints?" },
+  { command: "/memorize", description: "Save a summary of this chat to your memos", example: "/memorize" },
   { command: "/calc", description: "Calculate an expression", example: "/calc (2400*0.85)*1.05" },
   { command: "/time", description: "Get the current time", example: "/time [timezone]" },
 ];
@@ -32,6 +34,7 @@ function InputBar({
   onAttachmentError,
   executionMode,
   onExecutionModeChange,
+  busy = false,
   locked = false,
 }) {
   const fileInputRef = useRef(null);
@@ -40,12 +43,12 @@ function InputBar({
   const [activeCommandIndex, setActiveCommandIndex] = useState(0);
   const [commandSuggestionsDismissed, setCommandSuggestionsDismissed] = useState(false);
 
-  const canSend = !loading && !locked && (input.trim() !== "" || attachments.length > 0);
+  const canSend = !loading && !busy && !locked && (input.trim() !== "" || attachments.length > 0);
   const commandMatch = input.match(/^\s*\/([^\s]*)$/);
   const commandSuggestions = commandMatch
     ? SLASH_COMMANDS.filter(({ command }) => command.slice(1).startsWith(commandMatch[1].toLowerCase()))
     : [];
-  const showCommandSuggestions = !loading && !locked && !commandSuggestionsDismissed && commandSuggestions.length > 0;
+  const showCommandSuggestions = !loading && !busy && !locked && !commandSuggestionsDismissed && commandSuggestions.length > 0;
   const selectedCommandIndex = Math.min(activeCommandIndex, commandSuggestions.length - 1);
 
   // Grow the textarea with its content, up to a maximum height.
@@ -57,7 +60,7 @@ function InputBar({
   }, [input]);
 
   const processFiles = (selectedFiles) => {
-    if (loading || locked || selectedFiles.length === 0) return;
+    if (loading || busy || locked || selectedFiles.length === 0) return;
     onAttachmentError("");
 
     const unsupported = selectedFiles.find((file) => !ALLOWED_EXTENSIONS.has(getExtension(file.name)));
@@ -220,7 +223,7 @@ function InputBar({
                 <button
                   type="button"
                   onClick={() => removeFile(index)}
-                  disabled={loading || locked}
+                  disabled={loading || busy || locked}
                   aria-label={`Remove ${file.name}`}
                   className={`flex h-5 w-5 items-center justify-center rounded text-zinc-400 transition-colors hover:text-red-400 disabled:opacity-40 ${focusRing}`}
                 >
@@ -237,6 +240,7 @@ function InputBar({
           {attachmentError}
         </p>
       )}
+      {busy && <p role="status" className="text-xs text-zinc-400">Searching relevant memo passages…</p>}
 
       <div className="flex items-end gap-2">
         <input
@@ -245,14 +249,14 @@ function InputBar({
           multiple
           accept="image/*,.pdf,.docx,.txt,.md,.py,.js,.json,.csv,.html,.css"
           onChange={handleFileInput}
-          disabled={loading || locked}
+          disabled={loading || busy || locked}
           className="hidden"
           tabIndex={-1}
         />
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          disabled={loading || locked}
+          disabled={loading || busy || locked}
           aria-label="Attach images or files"
           title="Attach images or files (or drop them here)"
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-zinc-300 transition-colors hover:border-cyan-500 hover:text-cyan-300 disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
@@ -271,7 +275,7 @@ function InputBar({
           }}
           onKeyDown={handleKeyDown}
           onPaste={handlePaste}
-          disabled={loading || locked}
+          disabled={loading || busy || locked}
           placeholder={locked ? "Chat limit reached — continue in a new chat." : "Message CB-X…"}
           aria-label="Message"
           aria-expanded={showCommandSuggestions}
@@ -287,7 +291,7 @@ function InputBar({
           data-tour="mode"
           value={executionMode}
           onChange={(e) => onExecutionModeChange(e.target.value)}
-          disabled={loading || locked}
+          disabled={loading || busy || locked}
           aria-label="Choose model source"
           title="Run the workers on the cloud API or on your own Ollama"
           className={`h-9 shrink-0 rounded-lg border border-zinc-700 bg-slate-950 px-2 text-xs text-zinc-300 outline-none focus:border-cyan-500 disabled:opacity-40 ${focusRing}`}
